@@ -15,7 +15,7 @@ import QRCode from 'qrcode';
 import { Store, cleanTrack, ICONS, DEFAULT_ICON, tildify } from './lib/store.ts';
 import type { PlaylistPatch, SettingsPatch } from './lib/store.ts';
 import { Library, MIME, AUDIO_EXT } from './lib/library.ts';
-import { audius, archive, radio, hearthis, mixcloud, lyrics, soundcloud } from './lib/sources.ts';
+import { audius, radio, hearthis, mixcloud, lyrics, soundcloud } from './lib/sources.ts';
 import { proxyAudio, SAFE_HEADERS } from './lib/proxy.ts';
 import { assertPublicUrl } from './lib/netguard.ts';
 import { httpError } from './lib/types.ts';
@@ -141,7 +141,7 @@ function hostAllowed(req: Req): boolean {
 }
 
 const sanitize = (s: unknown, max = 80): string => String(s || '').replace(/[\/\\:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+/, '').slice(0, max) || 'Unknown';
-const DOWNLOAD_HOSTS = /(^|\.)(archive\.org|audius\.co|hearthis\.at|hearthis\.app)$/;
+const DOWNLOAD_HOSTS = /(^|\.)(audius\.co|hearthis\.at|hearthis\.app)$/;
 
 // Content Security Policy for the app's pages: scripts only from Tunes itself (plus the
 // inline theme script, by hash, and the SoundCloud widget), no plugins, no framing. Even if
@@ -258,13 +258,12 @@ route('GET', /^\/api\/events$/, (req, res) => {
 route('GET', /^\/api\/search$/, async (req, res, m, q) => {
   const term = (q.get('q') || '').trim();
   if (!term) return json(res, 200, {});
-  const wanted = (q.get('src') || 'audius,archive,radio').split(',');
+  const wanted = (q.get('src') || 'audius,radio').split(',');
   // Sets need more results, since long mixes are rarer than regular tracks.
   const many = q.get('type') === 'sets';
   const jobs: Record<string, () => Promise<unknown[]>> = {
     audius: () => audius.search(term, many ? 100 : 40),
     artists: () => audius.users(term),
-    archive: () => archive.search(term),
     radio: () => radio.search({ q: term, limit: 30 }),
     hearthis: () => hearthis.search(term, many ? 100 : 40),
     mixcloud: () => mixcloud.search(term, many ? 100 : 40),
@@ -283,10 +282,6 @@ route('GET', /^\/api\/audius\/trending$/, async (req, res, m, q) =>
   json(res, 200, await audius.trending(q.get('genre') || '', q.get('time') || 'week')));
 
 route('GET', /^\/api\/audius\/user\/(\w+)$/, async (req, res, [, id], q) => json(res, 200, await audius.user(id, q.get('sort') || 'plays')));
-
-route('GET', /^\/api\/archive\/search$/, async (req, res, m, q) => json(res, 200, await archive.search(q.get('q') || 'grateful dead')));
-
-route('GET', /^\/api\/archive\/item\/([\w.\-]+)$/, async (req, res, [, id]) => json(res, 200, await archive.item(id)));
 
 route('GET', /^\/api\/radio\/search$/, async (req, res, m, q) =>
   json(res, 200, await radio.search({ q: q.get('q') || '', tag: q.get('tag') || '', countrycode: q.get('country') || '' })));

@@ -8,8 +8,8 @@ import { Section, Chips, Grid, Loading, ErrorBox } from '../components/common.ts
 import type { ChipOption } from '../components/common.tsx';
 import { TrackList } from '../components/TrackList.tsx';
 import { StationGrid } from '../components/StationGrid.tsx';
-import { artistTile, albumTile, audiusArtistTile, archiveTile } from './tiles.tsx';
-import type { AudiusArtist, ArchiveResult } from './tiles.tsx';
+import { artistTile, albumTile, audiusArtistTile } from './tiles.tsx';
+import type { AudiusArtist } from './tiles.tsx';
 import { tr } from '../lib/i18n.ts';
 import { SOURCES, byKind, cx } from '../lib/format.ts';
 import { player } from '../lib/player.ts';
@@ -24,7 +24,7 @@ import { getLook, useLook } from '../lib/look.ts';
 
 // Every online source is searched. Picking sources shows only those; the pick is
 // remembered while the app is open.
-const ONLINE = ['audius', 'hearthis', 'mixcloud', 'archive', 'radio'];
+const ONLINE = ['audius', 'hearthis', 'mixcloud', 'radio'];
 let lastPicked: string[] = [];
 
 type Kind = 'all' | 'songs' | 'sets' | 'albums' | 'artists' | 'radio';
@@ -32,25 +32,25 @@ const KINDS: ChipOption<Kind>[] = [
   { value: 'all', label: 'All' },
   { value: 'songs', label: 'Songs' },
   { value: 'sets', label: 'Sets & mixes' },
-  { value: 'albums', label: 'Albums & concerts' },
+  { value: 'albums', label: 'Albums' },
   { value: 'artists', label: 'Artists' },
   { value: 'radio', label: 'Radio stations' },
 ];
-// Which online sources each category needs.
+// Which online sources each category needs (albums are only in your collection).
 const KIND_SOURCES: Record<Kind, string[]> = {
-  all: ['audius', 'artists', 'hearthis', 'mixcloud', 'archive', 'radio'],
+  all: ['audius', 'artists', 'hearthis', 'mixcloud', 'radio'],
   songs: ['audius', 'hearthis'],
   sets: ['audius', 'hearthis', 'mixcloud'],
-  albums: ['archive'],
+  albums: [],
   artists: ['artists'],
   radio: ['radio'],
 };
-const HINTS = ['lofi', 'jazz', 'techno set', 'boiler room', 'Grateful Dead', 'ambient', 'Sarajevo radio'];
+const HINTS = ['afro house', 'deep house', 'amapiano', 'techno set', 'boiler room', 'lofi', 'Sarajevo radio'];
 // Phones and tablets: no mouse, an on-screen keyboard.
 const TOUCH = matchMedia('(hover: none)').matches;
 
 interface Block { items?: unknown[]; error?: string }
-type BlockKey = 'artists' | 'audius' | 'hearthis' | 'mixcloud' | 'archive' | 'radio';
+type BlockKey = 'artists' | 'audius' | 'hearthis' | 'mixcloud' | 'radio';
 type SearchData = Partial<Record<BlockKey, Block>>;
 type Online =
   | { state: 'idle' }
@@ -95,7 +95,7 @@ export function Search({ route }: { route: Route }) {
     setQuery(q);
     setKind(k);
     clearTimeout(timer.current);
-    if (!q || pastedLink(q)) { setOnline({ state: 'idle' }); return; }
+    if (!q || pastedLink(q) || !KIND_SOURCES[k].length) { setOnline({ state: 'idle' }); return; }
     const hidden = getLook().hide;
     const only = pick.filter((s) => !hidden.includes(s)); // nothing picked: every source
     const src = KIND_SOURCES[k].filter((x) => {
@@ -179,12 +179,13 @@ export function Search({ route }: { route: Route }) {
             <TrackList tracks={localTracks.slice(0, 50)} context={{ label: tr('Search “{q}”', { q: query }), href: here }} />
           </Section>
         )}
-        {!shown && store.collection.length > 0 && kind !== 'radio' && <p className="muted pad">{tr('Nothing in your collection for “{q}”. Online results are coming below.', { q: query })}</p>}
+        {!shown && !KIND_SOURCES[kind].length && <p className="empty">{tr('No results.')}</p>}
+        {!shown && store.collection.length > 0 && kind !== 'radio' && KIND_SOURCES[kind].length > 0 && <p className="muted pad">{tr('Nothing in your collection for “{q}”. Online results are coming below.', { q: query })}</p>}
         <div className="online">
           <OnlineResults online={online} q={query} kind={kind} here={here} retry={() => run(query, true)} />
         </div>
         {/* SoundCloud can't be searched without a paid API key: search on their site, paste the link here. */}
-        {kind !== 'radio' && (
+        {kind !== 'radio' && kind !== 'albums' && (
           <p className="muted pad scsearch"><Icon name="cloud" size={16} />{tr('Looking for something on SoundCloud? ')}
             <a href={'https://soundcloud.com/search?q=' + encodeURIComponent(query)} target="_blank" rel="noopener">{tr('Search on SoundCloud')}</a>
             {tr(', copy the link of a song, set or artist and paste it here.')}</p>
@@ -254,7 +255,6 @@ function OnlineResults({ online, q, kind, here, retry }: { online: Online; q: st
       {block<Track>('audius', tracksTitle('Audius') || tr('Audius: independent artists'), (items) => <TrackList tracks={items} context={ctx('Audius')} />, byKind(kind))}
       {block<Track>('hearthis', tracksTitle('hearthis.at') || tr('hearthis.at: DJ mixes and electronic music'), (items) => <TrackList tracks={items} context={ctx('hearthis.at')} />, byKind(kind))}
       {block<Track>('mixcloud', tracksTitle('Mixcloud') || tr('Mixcloud: DJ sets and radio shows'), (items) => <TrackList tracks={items} context={ctx('Mixcloud')} />, byKind(kind))}
-      {block<ArchiveResult>('archive', tr('Internet Archive: concerts and releases'), (items) => <Grid items={items.map(archiveTile)} />)}
       {block<Track>('radio', tr('Radio stations'), (items) => <StationGrid list={items} />)}
     </>
   );

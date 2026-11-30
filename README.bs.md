@@ -6,7 +6,6 @@ Lični muzički player bez pretplate. Na jednom mjestu spaja muziku sa računara
 |---|---|---|
 | Folder na računaru | MP3, FLAC, M4A, OGG, WAV… sa omotima i tagovima | – |
 | Audius | Nezavisni izvođači koji sami objavljuju muziku za besplatno slušanje | – |
-| Internet Archive | Live Music Archive (koncerti uz dozvolu izvođača), netlabel izdanja, stare ploče | – |
 | Radio Browser | Preko 40.000 internet radio stanica, sa nazivom pjesme koja ide uživo | – |
 | hearthis.at | DJ miksevi i elektronska muzika (offline kopije gdje izvođač dozvoljava preuzimanje) | – |
 | Mixcloud | DJ setovi i radio emisije, u Mixcloudovom plejeru (bez preuzimanja) | – |
@@ -48,9 +47,9 @@ Da izgleda kao prava aplikacija: klikni **Instaliraj aplikaciju** u lijevom meni
 - Prilagodi po svom ukusu: osam boja akcenta, bilo koja boja po izboru ili boja iz omota pjesme koja svira; „Sada svira” preko zamućenog omota, u bojama omota ili na običnoj pozadini; mali, normalni ili veliki tekst i prozračne ili kompaktne liste pjesama (posebno za svaki uređaj), uz pregled uživo u Postavkama. Postavke su podijeljene u tri taba: Izgled, Muzika te Reprodukcija i podaci
 - Podijeli pjesmu ili plejlistu: pošalji link bilo kome (WhatsApp, Poruke…; na računaru ga kopiraj ili pokaži QR kod). Otvara se u besplatnoj verziji za telefon, spremno za puštanje, čuvanje u omiljene ili dodavanje u plejlistu, bez računa i aplikacije; podijeljena plejlista se čuva jednim dodirom. Samo pjesme s interneta i stanice: fajlovi s tvog računara ostaju tvoji, a podijeljena plejlista ih izostavi (i kaže koliko)
 - Samo ono što koristiš: isključi izvore koji ti ne trebaju (nestanu iz menija, Pretrage, Otkrij i Početne) i izaberi koje sekcije Početna prikazuje i kojim redom
-- Pretraga kroz sve izvore odjednom, sa kategorijama: pjesme, setovi i miksevi, albumi i koncerti, izvođači, radio. Pretražuju se svi izvori; dodirni jedan ili više izvora da vidiš samo njihove rezultate. Kad pređeš mišem preko izvora, piše šta on nudi. Na iPhoneu tastatura ima dugme Search, koje i skloni tastaturu
+- Pretraga kroz sve izvore odjednom, sa kategorijama: pjesme, setovi i miksevi, albumi, izvođači, radio. Pretražuju se svi izvori; dodirni jedan ili više izvora da vidiš samo njihove rezultate. Kad pređeš mišem preko izvora, piše šta on nudi. Na iPhoneu tastatura ima dugme Search, koje i skloni tastaturu
 - Jedan klik ili dodir pušta pjesmu u svakoj listi; na pjesmi koja svira pauzira i nastavlja, a na telefonu ta pjesma uvijek pokazuje dugme za pauzu
-- Otkrij: popularna muzika sa Audius-a, DJ miksevi po žanru sa hearthis.at, popularni DJ setovi i radio emisije po žanru sa Mixclouda (house, deep house, afro house, amapiano…), koncerti sa Internet Archive-a
+- Otkrij: popularna muzika sa Audius-a, DJ miksevi po žanru sa hearthis.at, popularni DJ setovi i radio emisije po žanru sa Mixclouda (house, deep house, afro house, amapiano…)
 - Izdvojene radio stanice: ručno odabrane stanice bez reklama koje podržavaju slušaoci (Radio Paradise, NTS, FIP, KEXP, Radio Swiss Jazz) na vrhu stranice Radio, provjerene da sviraju i na računaru i na telefonu
 - Stranice izvođača sa Audius-a (sve njihove pjesme i setovi)
 - Izvođači, albumi, pjesme, omiljene
@@ -73,7 +72,7 @@ Da izgleda kao prava aplikacija: klikni **Instaliraj aplikaciju** u lijevom meni
 - Ništa se ne podešava: svi izvori muzike rade bez naloga i bez API ključa
 - Ikonica aplikacije: četiri varijante u Postavke → Izgled; izbor važi na svim uređajima
 - Tasteri za muziku na Mac-u i kontrolni centar; na zaključanom ekranu iPhonea i u CarPlay ekranu Now Playing: pjesma, omot, prethodna/sljedeća
-- Čuvanje legalno preuzimljivih pjesama (Internet Archive, Audius gdje je dozvoljeno) u biblioteku
+- Čuvanje pjesama koje izvođač dozvoli preuzeti (Audius i hearthis.at, gdje je dozvoljeno) u biblioteku
 - Uvoz Spotify plejlisti preko Exportify CSV-a: pronalazi pjesme koje već imaš i pokazuje šta nedostaje
 - Verzija samo za telefon na <https://ajdinl.github.io/tunes/>: bez računara i servera, otvori link na telefonu i dodaj ga na početni ekran. Online izvori, omiljene, plejliste, historija i preuzimanja, sve se čuva na telefonu
 

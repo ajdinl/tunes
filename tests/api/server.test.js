@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startServer, client, ROOT } from '../support/server.js';
 import { listen } from '../support/sse.js';
 import { LIBRARY, SIDECAR } from '../support/fixtures.js';
-import { LRCLIB_SONG, ARCHIVE_DOC } from '../support/fake-net.js';
+import { LRCLIB_SONG } from '../support/fake-net.js';
 
 let srv;
 let api;
@@ -181,12 +181,11 @@ describe('lyrics', () => {
 });
 
 describe('online sources (through the fake internet)', () => {
-  it('searches every source at once; unknown ones (like the removed Jamendo) are ignored', async () => {
+  it('searches every source at once; unknown ones (like the removed Jamendo and Internet Archive) are ignored', async () => {
     const { body } = await api.get('/api/search?q=river&src=audius,artists,archive,radio,jamendo');
-    expect(Object.keys(body).sort()).toEqual(['archive', 'artists', 'audius', 'radio']);
+    expect(Object.keys(body).sort()).toEqual(['artists', 'audius', 'radio']);
     expect(body.audius.items[0].title).toBe('Harbor Lights');
     expect(body.artists.items[0].name).toBe('Kaito');
-    expect(body.archive.items[0].identifier).toBe(ARCHIVE_DOC.identifier);
     expect(body.radio.items[0].title).toBe('Coastline FM');
     expect((await api.get('/api/search?q=')).body).toEqual({});
     // hearthis.at: DJ mixes, in search and as a popular list by genre.
@@ -206,10 +205,9 @@ describe('online sources (through the fake internet)', () => {
     expect((await api.get('/api/mixcloud/resolve?u=' + encodeURIComponent('https://www.mixcloud.com/discover/house/'))).status).toBe(400);
   });
 
-  it('serves Audius trending and artist pages, Archive items and radio lists', async () => {
+  it('serves Audius trending and artist pages and radio lists', async () => {
     expect((await api.get('/api/audius/trending')).body[0].id).toBe('audius:D7KyD');
     expect((await api.get('/api/audius/user/MWpwWPo')).body.artist.handle).toBe('kaito');
-    expect((await api.get('/api/archive/item/' + ARCHIVE_DOC.identifier)).body.tracks).toHaveLength(2);
     expect((await api.get('/api/radio/top')).body).toHaveLength(1);
     expect((await api.get('/api/radio/search?q=coast')).body).toHaveLength(1);
   });
@@ -236,7 +234,7 @@ describe('online sources (through the fake internet)', () => {
   it('downloads only licensed songs from known hosts', async () => {
     expect((await api.post('/api/download', { track: { id: 'x', title: 'x' } })).body.error).toBe("This song isn't licensed for download");
     expect((await api.post('/api/download', { track: { id: 'x', title: 'x', download: 'https://evil.example/a.mp3' } })).body.error).toBe('Unknown source');
-    expect((await api.post('/api/download', { track: { id: 'x', title: 'x', download: 'http://archive.org/a.mp3' } })).body.error).toBe('Unknown source');
+    expect((await api.post('/api/download', { track: { id: 'x', title: 'x', download: 'http://hearthis.app/a/b/download/' } })).body.error).toBe('Unknown source');
     // Saved before Tunes knew about follower-only downloads: a clear answer instead of "403".
     const r = await api.post('/api/download', { track: { id: 'audius:F0LLw', title: 'Tide Tables', download: 'https://api.audius.co/v1/tracks/F0LLw/download?app_name=Tunes' } });
     expect(r.status).toBe(403);

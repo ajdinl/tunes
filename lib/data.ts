@@ -31,7 +31,7 @@ export const defaults = (folders: string[] = []): Data => ({
 // Accent colors offered in Settings → Appearance (besides 'cover' and a custom '#rrggbb').
 export const ACCENTS = ['amber', 'coral', 'pink', 'violet', 'blue', 'teal', 'green', 'lime'];
 // Online sources that can be turned off (they disappear from the menu, Search, Discover and Home).
-export const HIDEABLE_SOURCES = ['audius', 'hearthis', 'mixcloud', 'archive', 'radio'];
+export const HIDEABLE_SOURCES = ['audius', 'hearthis', 'mixcloud', 'radio'];
 // Sections of the Home screen, in their default order.
 export const HOME_SECTIONS = ['recent', 'smart', 'stations', 'popular'];
 
@@ -76,12 +76,12 @@ export class DataStore {
   // `raw` is saved data, possibly from an older version: missing fields get their defaults.
   constructor(raw: Partial<Data> | null = null, base: Data = defaults()) {
     this.data = raw ? { ...base, ...raw, settings: { ...base.settings, ...(raw.settings || {}) } } : base;
-    // Jamendo and ListenBrainz were removed (they needed a key): their saved keys go, and so
-    // does a hidden Jamendo.
+    // Jamendo, ListenBrainz and Internet Archive were removed: saved keys go, and so do
+    // hidden sources that no longer exist.
     const s = this.data.settings as Data['settings'] & { listenbrainzToken?: string; jamendoClientId?: string };
     delete s.listenbrainzToken;
     delete s.jamendoClientId;
-    if (s.prefs?.hide) s.prefs.hide = s.prefs.hide.split(',').filter((x) => x !== 'jamendo').join(',');
+    if (s.prefs?.hide) s.prefs.hide = s.prefs.hide.split(',').filter((x) => HIDEABLE_SOURCES.includes(x)).join(',');
   }
 
   // Called after every change; the subclass decides how to keep the data.

@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { installFakeNet, requests, LRCLIB_SONG, RADIO_STATION, ARCHIVE_DOC } from '../support/fake-net.js';
+import { installFakeNet, requests, LRCLIB_SONG, RADIO_STATION } from '../support/fake-net.js';
 import {
-  audius, archive, radio, soundcloud, lyrics, sameSong, lyricKey, mainArtist, parseLength,
+  audius, radio, soundcloud, lyrics, sameSong, lyricKey, mainArtist,
   hearthis, mixcloud,
 } from '../../lib/sources.ts';
 
@@ -53,16 +53,6 @@ describe('lyrics() against LRCLIB', () => {
   it('gives nothing for sets over 20 minutes or without artist/title', async () => {
     expect(await lyrics({ artist: 'Nadia Vale', title: 'Slow River', duration: 21 * 60 })).toEqual({ found: false });
     expect(await lyrics({ artist: '', title: 'Slow River', duration: 190 })).toEqual({ found: false });
-  });
-});
-
-describe('parseLength', () => {
-  it('reads seconds and mm:ss / hh:mm:ss', () => {
-    expect(parseLength('200.5')).toBe(201);
-    expect(parseLength('1:05')).toBe(65);
-    expect(parseLength('1:00:01')).toBe(3601);
-    expect(parseLength('')).toBe(0);
-    expect(parseLength('abc')).toBe(0);
   });
 });
 

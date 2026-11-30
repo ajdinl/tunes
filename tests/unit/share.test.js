@@ -28,7 +28,6 @@ describe('share links', () => {
 
   it('accept each source only with the addresses Tunes makes for it', () => {
     const ok = [
-      { id: 'ia:gd77/01.mp3', source: 'archive', title: 'A', stream: '/api/stream/url?u=' + encodeURIComponent('https://archive.org/download/gd77/01.mp3') },
       { id: 'hearthis:9', source: 'hearthis', title: 'H', stream: '/api/stream/url?u=' + encodeURIComponent('https://hearthis.at/dj/set/listen/') },
       { id: 'soundcloud:ab', source: 'soundcloud', title: 'S', stream: 'https://soundcloud.com/artist/song', link: 'https://soundcloud.com/artist/song' },
     ];
@@ -38,7 +37,7 @@ describe('share links', () => {
       { ...AUDIUS, stream: '/api/stream/audius/../../api/export' },
       { ...AUDIUS, source: 'local', stream: '/api/stream/local/x' },
       { ...AUDIUS, id: 'radio:x' },
-      { id: 'ia:x', source: 'archive', title: 'A', stream: '/api/stream/url?u=' + encodeURIComponent('https://evil.example/download/x.mp3') },
+      { id: 'archive:x', source: 'archive', title: 'A', stream: '/api/stream/url?u=' + encodeURIComponent('https://archive.org/download/x.mp3') }, // a removed source
       { id: 'hearthis:1', source: 'hearthis', title: 'H', stream: '/api/stream/url?u=' + encodeURIComponent('https://hearthis.at.evil.example/x') },
       { id: 'soundcloud:1', source: 'soundcloud', title: 'S', stream: 'javascript:alert(1)' },
       { id: 'radio:1', source: 'radio', title: 'R', stream: '/api/stream/radio?u=' + encodeURIComponent('file:///etc/passwd') },
@@ -57,7 +56,7 @@ describe('share links', () => {
 
 describe('playlist links', () => {
   const LOCAL = { id: 'abc', source: 'local', title: 'Mine', stream: '/api/stream/local/abc' };
-  const ARCHIVE = { id: 'ia:gd77/01.mp3', source: 'archive', title: 'Live', stream: '/api/stream/url?u=' + encodeURIComponent('https://archive.org/download/gd77/01.mp3') };
+  const MIX = { id: 'hearthis:9', source: 'hearthis', title: 'Live', stream: '/api/stream/url?u=' + encodeURIComponent('https://hearthis.at/dj/live/listen/') };
   const hashOfList = async (...a) => (await playlistLink(...a)).split('#')[1];
   // A link made by hand, to see what a tampered one turns into.
   const packed = async (value) => {
@@ -66,12 +65,12 @@ describe('playlist links', () => {
   };
 
   it('carry the name and the songs others can play, leaving files on the computer out', async () => {
-    const link = await playlistLink('Road trip — ljeto', [AUDIUS, LOCAL, ARCHIVE]);
+    const link = await playlistLink('Road trip — ljeto', [AUDIUS, LOCAL, MIX]);
     expect(link.startsWith(PUBLIC_APP + 'shared#p1.')).toBe(true);
     expect(link.split('#')[1]).toMatch(/^p1\.[\w-]+$/);
     expect(isPlaylistHash('#' + link.split('#')[1])).toBe(true);
     expect(isPlaylistHash('#' + hashOf(AUDIUS))).toBe(false);
-    expect(await readSharedPlaylist('#' + link.split('#')[1])).toEqual({ name: 'Road trip — ljeto', tracks: [AUDIUS, ARCHIVE] });
+    expect(await readSharedPlaylist('#' + link.split('#')[1])).toEqual({ name: 'Road trip — ljeto', tracks: [AUDIUS, MIX] });
     expect(shareable([AUDIUS, LOCAL])).toEqual([AUDIUS]);
     expect(await playlistLink('Only mine', [LOCAL])).toBeNull();
   });

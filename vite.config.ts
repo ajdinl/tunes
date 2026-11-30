@@ -44,7 +44,7 @@ function standaloneFiles(base: string): Plugin {
       fs.cpSync(path.join(fonts, 'files'), out('fonts/files'), { recursive: true });
       const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'manifest.webmanifest'), 'utf8'));
       Object.assign(manifest, {
-        description: 'Free music on your phone: Audius, Internet Archive and internet radio, with songs saved for offline listening.',
+        description: 'Free music on your phone: Audius, hearthis.at, Mixcloud and internet radio, with songs saved for offline listening.',
         start_url: base, scope: base, id: base,
       });
       // One manifest per app icon (Settings → App icon links the chosen one); Spectrum by default.

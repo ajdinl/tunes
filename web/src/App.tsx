@@ -35,7 +35,6 @@ import { Downloads } from './views/Downloads.tsx';
 import { History } from './views/History.tsx';
 import { Playlist } from './views/Playlist.tsx';
 import { Smart } from './views/Smart.tsx';
-import { ArchiveItem } from './views/ArchiveItem.tsx';
 import { Settings } from './views/Settings.tsx';
 import { Shared } from './views/Shared.tsx';
 import { ShareDialog } from './shell/ShareDialog.tsx';
@@ -45,7 +44,7 @@ const ROUTES: Record<string, ComponentType<{ route: Route }>> = {
   '': Home, search: Search, discover: Discover, radio: Radio,
   artists: Artists, artist: Artist, albums: Albums, album: Album,
   songs: Songs, favorites: Favorites, downloads: Downloads, history: History,
-  playlist: Playlist, smart: Smart, archive: ArchiveItem, settings: Settings, shared: Shared,
+  playlist: Playlist, smart: Smart, settings: Settings, shared: Shared,
   audius: AudiusArtist,
 };
 

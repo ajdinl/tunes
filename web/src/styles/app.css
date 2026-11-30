@@ -21,7 +21,6 @@
 
   --c-local: #a8d08d;
   --c-audius: #c79bf2;
-  --c-archive: #f28b82;
   --c-radio: #7ec4e6;
   --c-hearthis: #6fd6b8;
   --c-soundcloud: #ff8a4c;
@@ -75,7 +74,6 @@
   --danger: #c3392b;
   --c-local: #3f7f22;
   --c-audius: #7d43bd;
-  --c-archive: #c03c33;
   --c-radio: #1f75a0;
   --c-hearthis: #13836a;
   --c-soundcloud: #c9500f;
@@ -307,7 +305,6 @@ select.field:disabled { opacity: 0.5; cursor: default; }
 .chip:disabled { opacity: 0.45; cursor: default; }
 .chip[class*='chip--']::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--c); vertical-align: 1px; }
 .chip--audius { --c: var(--c-audius); }
-.chip--archive { --c: var(--c-archive); }
 .chip--radio { --c: var(--c-radio); }
 .chip--hearthis { --c: var(--c-hearthis); }
 .chip--mixcloud { --c: var(--c-mixcloud); }
@@ -514,7 +511,6 @@ body.is-playing .tr.is-playing .tr__num::before { animation: bars 0.9s ease-in-o
 .src::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--c, var(--faint)); flex: none; }
 .src--local { --c: var(--c-local); }
 .src--audius { --c: var(--c-audius); }
-.src--archive { --c: var(--c-archive); }
 .src--radio { --c: var(--c-radio); }
 .src--soundcloud { --c: var(--c-soundcloud); }
 .src--hearthis { --c: var(--c-hearthis); }

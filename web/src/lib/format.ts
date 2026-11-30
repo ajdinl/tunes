@@ -53,7 +53,6 @@ export const byKind = (kind: string) => (x: Track): boolean => (kind === 'songs'
 export const SOURCES: Record<string, { name: string; short: string; about: string }> = {
   local: { name: 'On this computer', short: 'Local', about: 'Music files on this computer' },
   audius: { name: 'Audius', short: 'Audius', about: 'Free music from independent artists' },
-  archive: { name: 'Internet Archive', short: 'Archive', about: 'Live concerts and old recordings, free to play' },
   radio: { name: 'Radio', short: 'Radio', about: 'Internet radio stations from around the world' },
   hearthis: { name: 'hearthis.at', short: 'hearthis', about: 'DJ mixes and electronic music' },
   mixcloud: { name: 'Mixcloud', short: 'Mixcloud', about: 'DJ sets and radio shows' },

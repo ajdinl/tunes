@@ -9,7 +9,7 @@ import type { Track } from './types.ts';
 export const PUBLIC_APP = 'https://ajdinl.github.io/tunes/';
 
 // Files on the computer can't be reached by anyone else.
-const SHAREABLE = ['audius', 'archive', 'hearthis', 'mixcloud', 'radio', 'soundcloud'];
+const SHAREABLE = ['audius', 'hearthis', 'mixcloud', 'radio', 'soundcloud'];
 const FIELDS = ['source', 'id', 'title', 'artist', 'album', 'duration', 'cover', 'stream', 'link', 'live', 'kind', 'year', 'artistRef'] as const;
 
 export const canShare = (t: Track | null | undefined): t is Track => Boolean(t && SHAREABLE.includes(String(t.source)) && t.stream && t.id);
@@ -107,7 +107,6 @@ const inner = (path: string, prefix: string): URL | null =>
 
 const STREAM_OK: Record<string, (s: string) => boolean> = {
   audius: (s) => /^\/api\/stream\/audius\/\w{1,40}$/.test(s),
-  archive: (s) => { const u = inner(s, '/api/stream/url?'); return u?.protocol === 'https:' && u.hostname === 'archive.org' && u.pathname.startsWith('/download/'); },
   hearthis: (s) => host(inner(s, '/api/stream/url?'), 'hearthis.at'),
   radio: (s) => Boolean(inner(s, '/api/stream/radio?')),
   soundcloud: (s) => host(url(s), 'soundcloud.com'),
@@ -131,7 +130,7 @@ function checkTrack(value: unknown): Track | null {
   const source = String(raw.source || '');
   const stream = typeof raw.stream === 'string' ? raw.stream : '';
   if (!SHAREABLE.includes(source) || !STREAM_OK[source](stream)) return null;
-  if (typeof raw.id !== 'string' || !raw.id.startsWith((source === 'archive' ? 'ia' : source) + ':') || raw.id.length > 300) return null;
+  if (typeof raw.id !== 'string' || !raw.id.startsWith(source + ':') || raw.id.length > 300) return null;
   const t = cleanTrack(Object.fromEntries(FIELDS.filter((k) => k in raw).map((k) => [k, raw[k]]))); // nothing else, e.g. no download address
   for (const k of ['title', 'artist', 'album'] as const) if (typeof t[k] === 'string') t[k] = (t[k] as string).slice(0, 300);
   if (t.cover && !coverOk(t.cover)) delete t.cover;

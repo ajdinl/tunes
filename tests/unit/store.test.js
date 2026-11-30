@@ -77,9 +77,9 @@ describe('Store', () => {
     expect(JSON.stringify(st)).not.toMatch(/secret/);
   });
 
-  it('drops the keys of removed services (Jamendo, ListenBrainz) and a hidden Jamendo from saved data', () => {
+  it('drops the keys of removed services (Jamendo, ListenBrainz) and hidden sources that no longer exist', () => {
     const file = path.join(dir, 'old.json');
-    fs.writeFileSync(file, JSON.stringify({ version: 1, settings: { listenbrainzToken: 'secret-lb', jamendoClientId: 'secret-jam', prefs: { hide: 'radio,jamendo' } } }));
+    fs.writeFileSync(file, JSON.stringify({ version: 1, settings: { listenbrainzToken: 'secret-lb', jamendoClientId: 'secret-jam', prefs: { hide: 'radio,jamendo,archive' } } }));
     const s = open(file);
     expect(s.data.settings).not.toHaveProperty('listenbrainzToken');
     expect(s.data.settings).not.toHaveProperty('jamendoClientId');

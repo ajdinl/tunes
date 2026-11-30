@@ -102,7 +102,6 @@ function openArtist(track: Track): void {
 }
 
 function openAlbum(track: Track): void {
-  if (track.source === 'archive') { go('/archive/' + encodeURIComponent(track.id.slice(3).split('/')[0])); return; }
   const key = norm(track.albumArtist || track.artist || tr('Unknown artist')) + '|' + norm(track.album);
   if (store.index.albumMap.has(key)) go(albumHref(key));
   else go('/search?q=' + encodeURIComponent(track.album || ''));

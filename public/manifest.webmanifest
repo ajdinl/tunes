@@ -1,7 +1,7 @@
 {
   "name": "Tunes",
   "short_name": "Tunes",
-  "description": "Self-hosted music player: your library, internet radio, Audius and Internet Archive.",
+  "description": "Self-hosted music player: your library, internet radio, Audius, hearthis.at and Mixcloud.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

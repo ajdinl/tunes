@@ -1,5 +1,5 @@
 // A fake internet for tests. It replaces global fetch() with canned answers from the
-// services Tunes talks to (Audius, Internet Archive, Radio Browser, LRCLIB, SoundCloud
+// services Tunes talks to (Audius, Radio Browser, LRCLIB, SoundCloud
 // oEmbed, hearthis.at, Mixcloud). Requests to localhost go through untouched; anything
 // else fails like a machine without a network, so no test depends on the real internet.
 //
@@ -53,17 +53,6 @@ const MIXCLOUD_PAGES = {
   '/harbor-sessions/cloudcasts/': { data: [MIXCLOUD_SHOW] },
   '/lena-moss/playlists/late-nights/': { key: '/lena-moss/playlists/late-nights/', name: 'Late Nights' },
   '/lena-moss/playlists/late-nights/cloudcasts/': { data: [MIXCLOUD_SHOW_2] },
-};
-
-export const ARCHIVE_DOC = { identifier: 'fen1999-06-12.sbd', title: 'The Fen Lights Live at the Mill', creator: 'The Fen Lights', year: '1999' };
-export const ARCHIVE_META = {
-  metadata: { identifier: 'fen1999-06-12.sbd', title: 'The Fen Lights Live at the Mill', creator: 'The Fen Lights', date: '1999-06-12', description: '<p>Soundboard <b>recording</b>.</p>', licenseurl: 'https://creativecommons.org/licenses/by-nc-sa/3.0/' },
-  files: [
-    { name: 'fen01.flac', format: 'Flac', length: '200.5' },
-    { name: 'fen02 Intro.mp3', format: 'VBR MP3', title: 'Intro', track: '2', length: '1:05' },
-    { name: 'fen01 Opening Song.mp3', format: 'VBR MP3', track: '1', length: '04:10' },
-    { name: 'fen.png', format: 'PNG' },
-  ],
 };
 
 export const RADIO_STATION = {
@@ -125,12 +114,8 @@ export function answer(url, init) {
   if (host === 'api.mixcloud.com' && MIXCLOUD_PAGES[p]) return json(MIXCLOUD_PAGES[p]);
   if (host === 'api.mixcloud.com') return json({ error: { type: 'ResourceNotFoundException', message: 'User does not exist.' } }, 404);
 
-  if (host === 'archive.org') {
-    if (p.startsWith('/download/')) return new Response(new Uint8Array([0xff, 0xfb, 0x90, 0x64, 0, 0, 0, 0]), { status: 200, headers: { 'Content-Type': 'audio/mpeg' } });
-    if (p === '/advancedsearch.php') return json({ response: { docs: [ARCHIVE_DOC] } });
-    if (p === '/metadata/' + ARCHIVE_DOC.identifier) return json(ARCHIVE_META);
-    if (p.startsWith('/metadata/')) return json({});
-  }
+  // A song saved to the computer (hearthis.at lets the DJ allow downloads).
+  if (host === 'hearthis.app' && p.endsWith('/download/')) return new Response(new Uint8Array([0xff, 0xfb, 0x90, 0x64, 0, 0, 0, 0]), { status: 200, headers: { 'Content-Type': 'audio/mpeg' } });
 
   if (host.endsWith('.api.radio-browser.info')) {
     if (p === '/json/stations/search' || p.startsWith('/json/stations/topclick/')) return json([RADIO_STATION, { ...RADIO_STATION, stationuuid: 'broken', url: '', url_resolved: '' }]);

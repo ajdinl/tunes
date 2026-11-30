@@ -1,14 +1,14 @@
 // Every screen renders in every language without page errors and without stray
 // "null" / "undefined" / "NaN" text; old Bosnian addresses redirect.
 import { test, expect, open, go, settle, setLanguage, routeOf, LANGS } from './helpers.js';
-import { ARCHIVE_DOC, AUDIUS_USER } from '../support/fake-net.js';
+import { AUDIUS_USER } from '../support/fake-net.js';
 
 const STATIC_ROUTES = [
   '/', '/search', '/search?q=river', '/search?q=river&type=sets', '/search?q=river&type=artists',
-  '/discover', '/discover?source=hearthis', '/discover?source=mixcloud', '/discover?source=archive', '/radio',
+  '/discover', '/discover?source=hearthis', '/discover?source=mixcloud', '/radio',
   '/artists', '/albums', '/songs', '/favorites', '/downloads', '/history',
   '/smart/mix', '/smart/most-played', '/smart/forgotten', '/smart/recent', '/smart/unplayed', '/smart/online',
-  '/settings', `/audius/${AUDIUS_USER.id}`, `/archive/${ARCHIVE_DOC.identifier}`,
+  '/settings', `/audius/${AUDIUS_USER.id}`,
 ];
 
 function strayText() {
@@ -77,11 +77,9 @@ test('online screens show results from the sources', async ({ page }) => {
   await open(page, '/search?q=river');
   await expect(page.locator('#main')).toContainText('Harbor Lights');
   await expect(page.locator('#main')).toContainText('Coastline FM');
-  await expect(page.locator('#main')).toContainText('The Fen Lights Live at the Mill');
+  await expect(page.locator('#main')).toContainText('Sunset Afro Set'); // hearthis.at
   // Local songs match too.
   await expect(page.locator('#main')).toContainText('Slow River');
-  await open(page, `/archive/${ARCHIVE_DOC.identifier}`);
-  await expect(page.locator('#main .tr__title')).toHaveText(['fen01 Opening Song', 'Intro']);
   await open(page, `/audius/${AUDIUS_USER.id}`);
   await expect(page.locator('#main h1')).toHaveText('Kaito');
   await open(page, '/radio');

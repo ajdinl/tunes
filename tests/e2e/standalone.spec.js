@@ -29,7 +29,7 @@ const test = base.extend({
       const url = new URL(req.url());
       asked.push(url.href);
       // Songs and stations: a short WAV.
-      if (/\/v1\/tracks\/\w+\/stream$/.test(url.pathname) || /\/listen\/$/.test(url.pathname) || url.hostname === 'stream.example' || url.hostname === 'archive.org' && url.pathname.startsWith('/download/')) {
+      if (/\/v1\/tracks\/\w+\/stream$/.test(url.pathname) || /\/listen\/$/.test(url.pathname) || url.hostname === 'stream.example') {
         return route.fulfill({ status: 200, headers: { ...CORS, 'Content-Type': 'audio/wav' }, body: SONG });
       }
       const res = answer(url, { headers: req.headers() });
@@ -52,7 +52,7 @@ test('opens from the link: English, the music sources, no computer parts', async
   await phone.goto('./');
   await ready(phone);
   await expect(phone.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(phone.locator('#main')).toContainText('Free music from Audius, Internet Archive and internet radio.');
+  await expect(phone.locator('#main')).toContainText('Free music from Audius, hearthis.at, Mixcloud and internet radio.');
   await expect(phone.locator('#main')).not.toContainText('Add your music');
   await expect(phone.locator('#main')).toContainText('Harbor Lights'); // Audius, asked straight from the phone
   expect(phone.asked.some((u) => u.startsWith('https://api.audius.co/v1/tracks/trending'))).toBe(true);

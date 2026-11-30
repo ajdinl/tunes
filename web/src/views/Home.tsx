@@ -95,10 +95,10 @@ export function Home(_props: { route: Route }) {
     <div className="view">
       <Header
         title={hello}
-        meta={STANDALONE ? tr('Free music from Audius, Internet Archive and internet radio.')
+        meta={STANDALONE ? tr('Free music from Audius, hearthis.at, Mixcloud and internet radio.')
           : lib.length
             ? tr('On this computer: {a}, {b}, {c}', { a: songs(lib.length), b: plural(idx.artists.length, 'artist', 'artists'), c: plural(idx.albums.length, 'album', 'albums') })
-            : tr('Your local library is empty, but internet radio, Audius and Internet Archive work right away.')}
+            : tr('Your local library is empty, but Audius, hearthis.at, Mixcloud and internet radio work right away.')}
         big />
 
       {!lib.length && !STANDALONE && (

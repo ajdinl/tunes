@@ -65,7 +65,7 @@ describe('the proxies stay on the public internet', () => {
 describe('saving to the computer', () => {
   it('writes audio files only, whatever the track says', async () => {
     const r = await api.post('/api/download', { track: {
-      id: 'archive:evil/x', title: 'com.evil', artist: 'Library', album: 'LaunchAgents', ext: '.plist', download: 'https://archive.org/download/evil/x',
+      id: 'hearthis:evil', title: 'com.evil', artist: 'Library', album: 'LaunchAgents', ext: '.plist', download: 'https://hearthis.app/evil/x/download/',
     } });
     expect(r.status).toBe(200);
     expect(r.body.file).toMatch(/com\.evil\.mp3$/);

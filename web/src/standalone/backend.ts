@@ -7,7 +7,7 @@ import { DataStore } from '../../../lib/data.ts';
 import type { PlaylistPatch, SettingsPatch } from '../../../lib/data.ts';
 import { httpError } from '../../../lib/types.ts';
 import type { Data, Track } from '../../../lib/types.ts';
-import { archive, audius, hearthis, lyrics, mixcloud, radio, soundcloud } from '../../../lib/sources.ts';
+import { audius, hearthis, lyrics, mixcloud, radio, soundcloud } from '../../../lib/sources.ts';
 import { idbGet, idbSet } from './idb.ts';
 
 const DATA_KEY = 'data';
@@ -77,12 +77,11 @@ route('PUT', /^\/api\/settings$/, (m, q, patch) => {
 route('GET', /^\/api\/search$/, async (m, q) => {
   const term = (q.get('q') || '').trim();
   if (!term) return {};
-  const wanted = (q.get('src') || 'audius,archive,radio').split(',');
+  const wanted = (q.get('src') || 'audius,radio').split(',');
   const many = q.get('type') === 'sets';
   const jobs: Record<string, () => Promise<unknown[]>> = {
     audius: () => audius.search(term, many ? 100 : 40),
     artists: () => audius.users(term),
-    archive: () => archive.search(term),
     radio: () => radio.search({ q: term, limit: 30 }),
     hearthis: () => hearthis.search(term, many ? 100 : 40),
     mixcloud: () => mixcloud.search(term, many ? 100 : 40),
@@ -99,8 +98,6 @@ route('GET', /^\/api\/search$/, async (m, q) => {
 
 route('GET', /^\/api\/audius\/trending$/, (m, q) => audius.trending(q.get('genre') || '', q.get('time') || 'week'));
 route('GET', /^\/api\/audius\/user\/(\w+)$/, ([, id], q) => audius.user(id, q.get('sort') || 'plays'));
-route('GET', /^\/api\/archive\/search$/, (m, q) => archive.search(q.get('q') || 'grateful dead'));
-route('GET', /^\/api\/archive\/item\/([\w.-]+)$/, ([, id]) => archive.item(id));
 route('GET', /^\/api\/radio\/search$/, (m, q) => radio.search({ q: q.get('q') || '', tag: q.get('tag') || '', countrycode: q.get('country') || '' }));
 route('GET', /^\/api\/radio\/top$/, () => radio.top());
 route('GET', /^\/api\/radio\/nowplaying$/, () => ({ title: null })); // needs the server's stream proxy

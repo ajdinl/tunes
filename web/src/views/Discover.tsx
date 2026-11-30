@@ -1,11 +1,9 @@
-// Discover: popular on Audius, hearthis.at and Mixcloud, and Internet Archive collections.
+// Discover: popular on Audius, hearthis.at and Mixcloud.
 import { useEffect, useState } from 'react';
 
-import { Header, ChipPicker, Grid, Loading, ErrorBox } from '../components/common.tsx';
+import { Header, ChipPicker, Loading, ErrorBox } from '../components/common.tsx';
 import type { ChipOption } from '../components/common.tsx';
 import { TrackList } from '../components/TrackList.tsx';
-import { archiveTile } from './tiles.tsx';
-import type { ArchiveResult } from './tiles.tsx';
 import { tr } from '../lib/i18n.ts';
 import { byKind } from '../lib/format.ts';
 import { api } from '../lib/store.ts';
@@ -15,14 +13,6 @@ import { useLook } from '../lib/look.ts';
 import { Tabs } from '../components/controls.tsx';
 
 const AUDIUS_GENRES = ['', 'Electronic', 'Hip-Hop/Rap', 'Lo-Fi', 'Alternative', 'Rock', 'Pop', 'R&B/Soul', 'Jazz', 'Ambient', 'House', 'Techno', 'Classical', 'Acoustic', 'Experimental'];
-const IA_PRESETS: ChipOption[] = [
-  { value: 'collection:etree', label: 'Live Music Archive' },
-  { value: 'jazz', label: 'Jazz' },
-  { value: 'classical OR symphony', label: 'Classical' },
-  { value: 'collection:78rpm', label: '78 rpm records' },
-  { value: 'collection:netlabels AND (electronic OR ambient)', label: 'Netlabel electronic' },
-  { value: 'blues', label: 'Blues' },
-];
 const HEARTHIS_GENRES: ChipOption[] = [
   { value: '', label: 'All genres' }, { value: 'afrohouse', label: 'Afro House' }, { value: 'amapiano', label: 'Amapiano' },
   { value: 'house', label: 'House' }, { value: 'deephouse', label: 'Deep House' }, { value: 'techno', label: 'Techno' },
@@ -37,7 +27,6 @@ const ALL_TABS = [
   { value: 'audius', label: 'Audius' },
   { value: 'hearthis', label: 'hearthis.at' },
   { value: 'mixcloud', label: 'Mixcloud' },
-  { value: 'archive', label: 'Internet Archive' },
 ];
 // The tabs whose source isn't turned off in Settings → Music sources.
 export const discoverTabs = (hidden: string[]) => ALL_TABS.filter((t) => !hidden.includes(t.value));
@@ -66,13 +55,12 @@ export function Discover({ route }: { route: Route }) {
   const tab = tabs.find((t) => t.value === asked)?.value ?? tabs[0]?.value;
   return (
     <div className="view">
-      <Header title={tr('Discover')} meta={tr('Free and legal music: artists who share it themselves, archives and Creative Commons.')} />
+      <Header title={tr('Discover')} meta={tr('Free and legal music from artists and DJs who share it themselves.')} />
       <Tabs value={tab} tabs={tabs.map((t) => ({ ...t, href: '/discover?source=' + t.value }))} />
       <div>
         {tab === 'audius' && <AudiusTab />}
         {tab === 'hearthis' && <HearthisTab />}
         {tab === 'mixcloud' && <MixcloudTab />}
-        {tab === 'archive' && <ArchiveTab />}
         {!tab && <p className="empty">{tr('All sources of this page are turned off. Turn them on in Settings → Music sources.')}</p>}
       </div>
     </div>
@@ -142,24 +130,6 @@ function MixcloudTab() {
         {res.state === 'loading' && <Loading />}
         {res.state === 'error' && <ErrorBox msg={tr('Mixcloud isn\'t responding: ') + res.msg} retry={retry} />}
         {res.state === 'done' && <TrackList tracks={res.value} context={{ label: 'Mixcloud' + (tag ? ', ' + label : ''), href: '/discover?source=mixcloud' }} />}
-      </div>
-    </>
-  );
-}
-
-function ArchiveTab() {
-  const [q, setQ] = useState(IA_PRESETS[0].value);
-  const [res, retry] = useFetch<ArchiveResult[]>('/api/archive/search?q=' + encodeURIComponent(q));
-  return (
-    <>
-      <p className="muted pad">{tr('Concert recordings shared with the artists\' permission, netlabel releases and old public-domain recordings. You can save all of it to your computer.')}</p>
-      <div className="toolbar">
-        <ChipPicker options={IA_PRESETS} initial={IA_PRESETS[0].value} onPick={setQ} label={tr('Collection')} />
-      </div>
-      <div>
-        {res.state === 'loading' && <Loading />}
-        {res.state === 'error' && <ErrorBox msg={tr('Internet Archive isn\'t responding: ') + res.msg} retry={retry} />}
-        {res.state === 'done' && (res.value.length ? <Grid items={res.value.map(archiveTile)} /> : <p className="empty">{tr('No results.')}</p>)}
       </div>
     </>
   );
