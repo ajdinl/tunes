@@ -1,8 +1,9 @@
 // Mixcloud through its official embedded player (Widget API). Like SoundCloudElement, the
 // class looks like an <audio> element (play, pause, currentTime, volume, the same events),
 // so the player switches to it the same way it switches between its own audio elements.
-// The embedded player stays visible in the dock, and on iPhones the first Play may have to
-// be tapped inside it.
+// The embedded player stays visible in the dock and is never folded: Mixcloud's player doesn't
+// load in an iframe that can't be seen (a folded, 0 px high one), so it never answered Play.
+// On iPhones the first Play may still have to be tapped inside it.
 
 const API = 'https://widget.mixcloud.com/media/js/widgetApi.js';
 const WIDGET = 'https://player-widget.mixcloud.com/widget/iframe/';
@@ -67,6 +68,7 @@ export class MixcloudElement extends EventTarget {
   private _muted = false;
   private _seq = 0;
   private _at = 0;           // where to start once the show plays (restored position)
+  private _wantPlay = false; // Play was pressed before the widget was ready
   private _blockTimer: ReturnType<typeof setTimeout> | undefined;
 
   fire(type: string, detail?: unknown): void { this.dispatchEvent(new CustomEvent(type, { detail })); }
@@ -92,7 +94,9 @@ export class MixcloudElement extends EventTarget {
   play(): Promise<void> {
     if (!this.url) return Promise.resolve();
     this.ended = false;
-    if (this.readyState) void this.widget!.play();
+    // Still loading (a few seconds after opening the app): play once it's ready.
+    if (!this.readyState) { this._wantPlay = true; return Promise.resolve(); }
+    void this.widget!.play();
     // iPhone (and some browsers) only start embedded audio after a tap inside the player:
     // still silent a few seconds after the widget was asked to play means it waits for one.
     clearTimeout(this._blockTimer);
@@ -102,6 +106,7 @@ export class MixcloudElement extends EventTarget {
 
   pause(): void {
     clearTimeout(this._blockTimer);
+    this._wantPlay = false;
     if (this.readyState) void this.widget?.pause();
   }
 
@@ -116,6 +121,7 @@ export class MixcloudElement extends EventTarget {
     this.ended = false;
     this._time = at || 0;
     this._at = at || 0;
+    this._wantPlay = false;
     this.fire('emptied');
     let api: NonNullable<Window['Mixcloud']>;
     try { api = await loadApi(); } catch (e) { if (seq === this._seq) this.fail((e as Error).message); return; }
@@ -141,7 +147,10 @@ export class MixcloudElement extends EventTarget {
     this.readyState = 4;
     this.applyVolume();
     this.fire('loadedmetadata');
-    if (autoplay) this.play();
+    if (autoplay || this._wantPlay) {
+      this._wantPlay = false;
+      void this.play();
+    }
   }
 
   bind(w: McWidget): void {

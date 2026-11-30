@@ -67,7 +67,7 @@ Da izgleda kao prava aplikacija: klikni **Instaliraj aplikaciju** u lijevom meni
 - Slušanje na mobitelu kod kuće (Wi-Fi) i van kuće (Tailscale), preko QR koda
 - Offline buffer: trenutna i sljedeće pjesme se skidaju na telefon, pa muzika svira i kad nestane interneta. Pjesme koje nisu puštane 3 dana brišu se same
 - Nastavak slušanja na drugom uređaju od iste sekunde (laptop → mobitel i obrnuto), sa blagim prelazom umjesto naglog prekida (sam iPhone staje odmah: iOS aplikacijama ne da mijenjati jačinu zvuka); muzika svira samo na jednom uređaju ili tabu
-- Mixcloud: DJ setovi i radio emisije u pretrazi (Sve, Setovi i miksevi) i u Otkrij, puštaju se preko zvaničnog Mixcloud plejera. SoundCloud i Mixcloud plejer stoje spušteni u tankoj traci; kad telefon traži dodir unutar plejera da muzika krene, plejer se sam otvori i ponovo spusti čim muzika zasvira. Zalijepi u pretragu Mixcloud link emisije, plejliste ili profila i otvori se
+- Mixcloud: DJ setovi i radio emisije u pretrazi (Sve, Setovi i miksevi) i u Otkrij, puštaju se preko zvaničnog Mixcloud plejera. Mixcloud plejer stoji kao mala traka od 60 px i pušta se i dugmadima iz Tunesa; SoundCloud plejer stoji spušten u tankoj traci, a kad telefon traži dodir unutar njega da muzika krene, sam se otvori i ponovo spusti čim muzika zasvira. Zalijepi u pretragu Mixcloud link emisije, plejliste ili profila i otvori se
 - SoundCloud linkovi: zalijepi link pjesme, seta ili izvođača u pretragu i svira preko zvaničnog SoundCloud plejera
 - Ništa se ne podešava: svi izvori muzike rade bez naloga i bez API ključa
 - Ikonica aplikacije: četiri varijante u Postavke → Izgled; izbor važi na svim uređajima

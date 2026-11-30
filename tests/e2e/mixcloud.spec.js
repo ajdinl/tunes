@@ -25,6 +25,10 @@ test('a show from Search plays, pauses, seeks and sets the volume through the wi
 
   await expect(page.locator('.scdock.scdock--mixcloud')).toBeVisible();
   await expect(page.locator('.scdock__label')).toHaveText('Mixcloud');
+  // Never folded: Mixcloud's player doesn't load in an iframe nobody can see.
+  await expect(page.locator('.scdock')).not.toHaveClass(/is-min/);
+  await expect(page.getByRole('button', { name: /the Mixcloud player/ })).toHaveCount(0);
+  await expect.poll(async () => (await page.locator('.scdock iframe').boundingBox())?.height).toBe(60);
   await expect(page.locator('.scdock iframe')).toHaveAttribute('src', /^https:\/\/player-widget\.mixcloud\.com\/widget\/iframe\/\?feed=%2Fharbor-sessions%2Friver-sessions-12%2F&/);
   await expectPlaying(page);
   await expect(page.locator('.deck__title')).toHaveText('River Sessions #12');
@@ -66,6 +70,22 @@ test('switching to another source pauses the widget and hides the dock; the end 
   await playSong(page, 'Northbound');
   expect(await page.evaluate(() => window.__mc.widgets.at(-1).playing)).toBe(false);
   await expect(page.locator('.scdock')).toBeHidden();
+});
+
+test('Play pressed while the widget is still loading starts the show once it is ready', async ({ page }) => {
+  await open(page, '/discover?source=mixcloud');
+  await show(page, 'River Sessions #12').locator('.tr__title').click();
+  await expectPlaying(page);
+
+  // The app opens again with the show in the player; its widget takes a while to load.
+  await page.addInitScript(() => { window.__mcReadyDelay = 1500; });
+  await page.reload();
+  await expect(page.locator('.deck__title')).toHaveText('River Sessions #12');
+  await page.locator('.deck .dial').hover();
+  await page.locator('.deck .play').click();
+  expect(await page.evaluate(() => window.__mc.calls.filter((c) => c[0] === 'play').length)).toBe(0);
+  await expectPlaying(page);
+  await expect(page.locator('.toast', { hasText: 'Tap play' })).toHaveCount(0);
 });
 
 test('a pasted Mixcloud link opens a profile or a playlist; Play starts its shows', async ({ page }) => {

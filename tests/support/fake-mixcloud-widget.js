@@ -55,7 +55,8 @@
       get playing() { return playing; },
     };
     // The real widget answers once the iframe has loaded; autoplay=1 starts the show.
-    w.ready = new Promise((resolve) => setTimeout(() => { resolve(w); if (src.searchParams.get('autoplay') === '1') setTimeout(() => w.play(), 0); }, 50));
+    // window.__mcReadyDelay makes it slow, like the real one a few seconds after the app opens.
+    w.ready = new Promise((resolve) => setTimeout(() => { resolve(w); if (src.searchParams.get('autoplay') === '1') setTimeout(() => w.play(), 0); }, window.__mcReadyDelay ?? 50));
     state.widgets.push(w);
     state.end = () => state.widgets.at(-1).end();
     return w;
