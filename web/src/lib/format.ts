@@ -38,8 +38,9 @@ export function relDay(ts: number): string {
 // Set or mix: long recordings (20+ min) or titles like "DJ set", "mixtape", "Boiler Room".
 const SET_WORDS = /\b(dj|live|full|mix|guest)[\s-]?set\b|\bset\s?#?\d|\bmixtape\b|\bmegamix\b|\bboiler room\b|\bessential mix\b|\bb2b\b|\bpodcast\b|\bepisode\b|\bradio show\b|\bcontinuous mix\b/i;
 const TRACK_MIX = /\b(original|extended|radio|club|dub|vip|instrumental|edit|re|remix)[\s-]?mix\b/i;
-export function isSet(x: Pick<Track, 'live' | 'duration' | 'title'> | null | undefined): boolean {
+export function isSet(x: Pick<Track, 'live' | 'duration' | 'title' | 'source'> | null | undefined): boolean {
   if (!x || x.live) return false;
+  if (x.source === 'nts') return true; // radio shows, an hour or two (NTS doesn't say how long)
   const d = x.duration || 0;
   if (d >= 20 * 60) return true;
   if (SET_WORDS.test(x.title || '')) return d === 0 || d >= 6 * 60;
@@ -48,6 +49,10 @@ export function isSet(x: Pick<Track, 'live' | 'duration' | 'title'> | null | und
 
 export type Kind = 'all' | 'songs' | 'sets';
 export const byKind = (kind: string) => (x: Track): boolean => (kind === 'songs' ? !isSet(x) : kind === 'sets' ? isSet(x) : true);
+
+// Jamendo is the only source that needs an API key. Sources with keys stay hidden for now,
+// so Tunes works with nothing to set up; the server side still supports them.
+export const JAMENDO_ON = false;
 
 // Where music comes from. `about` is the one-line description in the tooltip over a source.
 export const SOURCES: Record<string, { name: string; short: string; about: string }> = {
@@ -58,6 +63,7 @@ export const SOURCES: Record<string, { name: string; short: string; about: strin
   jamendo: { name: 'Jamendo', short: 'Jamendo', about: 'Free Creative Commons music' },
   hearthis: { name: 'hearthis.at', short: 'hearthis', about: 'DJ mixes and electronic music' },
   mixcloud: { name: 'Mixcloud', short: 'Mixcloud', about: 'DJ sets and radio shows' },
+  nts: { name: 'NTS Radio', short: 'NTS', about: 'Radio shows from the NTS archive' },
   soundcloud: { name: 'SoundCloud', short: 'SoundCloud', about: 'Plays through SoundCloud’s own player' },
 };
 

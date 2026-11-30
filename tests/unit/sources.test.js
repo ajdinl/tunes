@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { installFakeNet, requests, LRCLIB_SONG, RADIO_STATION, ARCHIVE_DOC } from '../support/fake-net.js';
 import {
   audius, archive, radio, jamendo, soundcloud, lyrics, listenbrainz, sameSong, lyricKey, mainArtist, parseLength,
-  hearthis, mixcloud,
+  hearthis, mixcloud, nts,
 } from '../../lib/sources.ts';
 
 let uninstall;
@@ -130,6 +130,65 @@ describe('Mixcloud', () => {
     await mixcloud.popular('deep-house');
     await mixcloud.popular('../../etc');
     expect(requests.slice(before).map((u) => new URL(u).pathname)).toEqual(['/discover/deep-house/popular/', '/popular/']);
+  });
+
+  it('a pasted link opens a show, a profile (any of its tabs) or a playlist', async () => {
+    const show = await mixcloud.resolve('https://www.mixcloud.com/harbor-sessions/river-sessions-12/?utm_source=widget');
+    expect(show).toMatchObject({ kind: 'show', name: 'River Sessions #12' });
+    expect(show.tracks[0].id).toBe((await mixcloud.search('river'))[0].id);
+    for (const u of ['https://m.mixcloud.com/harbor-sessions/', 'https://www.mixcloud.com/harbor-sessions/uploads/']) {
+      const user = await mixcloud.resolve(u);
+      expect(user).toMatchObject({ kind: 'user', name: 'Harbor Sessions' });
+      expect(user.tracks.map((t) => t.title)).toEqual(['River Sessions #12']);
+    }
+    const list = await mixcloud.resolve('https://www.mixcloud.com/lena-moss/playlists/late-nights/');
+    expect(list).toMatchObject({ kind: 'playlist', name: 'Late Nights' });
+    expect(list.tracks.map((t) => t.title)).toEqual(['Late Night Mix']);
+  });
+
+  it('finds the link in a share message and refuses other pages and sites', async () => {
+    expect(mixcloud.find('Listen: https://www.mixcloud.com/harbor-sessions/river-sessions-12/ via app')).toBe('https://www.mixcloud.com/harbor-sessions/river-sessions-12/');
+    expect(mixcloud.find('https://soundcloud.com/x')).toBeNull();
+    await expect(mixcloud.resolve('https://www.mixcloud.com/discover/house/')).rejects.toMatchObject({ status: 400, message: 'Paste a link to a Mixcloud show, playlist or profile' });
+    await expect(mixcloud.resolve('https://www.mixcloud.com/a/b/c/d/')).rejects.toMatchObject({ status: 400 });
+    await expect(mixcloud.resolve('https://evil.example/harbor-sessions/')).rejects.toMatchObject({ status: 400, message: 'Not a Mixcloud link' });
+    await expect(mixcloud.resolve('https://www.mixcloud.com/%E0%A4%A/')).rejects.toMatchObject({ status: 400, message: 'Invalid address' });
+    await expect(mixcloud.resolve('https://www.mixcloud.com/nobody-here/')).rejects.toMatchObject({ status: 404, message: "This Mixcloud link doesn't exist or is private" });
+  });
+});
+
+describe('NTS', () => {
+  it('maps shows from search and collections; shows without a SoundCloud or Mixcloud recording are dropped', async () => {
+    const found = await nts.search('harbor');
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({
+      source: 'nts', title: 'Harbor Hour w/ Kaito', artist: 'NTS Radio', genre: 'Ambient', year: 2026,
+      cover: 'https://media.ntslive.example/800x800/harbor.jpg',
+      link: 'https://www.nts.live/shows/harbor-hour/episodes/harbor-hour-26th-november-2026',
+      stream: 'https://soundcloud.com/nts-latest/harbor-hour-w-kaito', // without the tracking parameters
+    });
+    expect(found[0].id).toMatch(/^nts:[0-9a-f]{16}$/);
+    expect(found[0].duration).toBeUndefined();
+    const picks = await nts.shows('');
+    expect(picks.map((t) => t.title)).toEqual(['Coastline Selects', 'Harbor Hour w/ Kaito']);
+    expect(picks[0]).toMatchObject({
+      stream: 'https://www.mixcloud.com/NTSRadio/coastline-selects-2nd-may-2024/', genre: 'Spiritual Jazz', year: 2024,
+      link: 'https://www.nts.live/shows/coastline-selects/episodes/coastline-selects-2nd-may-2024',
+      cover: 'https://media.ntslive.example/800x800/coast.jpg',
+    });
+    expect(picks[1].id).toBe(found[0].id); // the same show has the same id wherever it was found
+  });
+
+  it('searches episodes by text; a known genre lists its newest shows, anything else NTS Picks', async () => {
+    const before = requests.length;
+    await nts.search('harbor hour');
+    await nts.shows('jazz');
+    await nts.shows('../../etc');
+    const asked = requests.slice(before).map((u) => new URL(u));
+    expect(asked.map((u) => u.pathname)).toEqual(['/api/v2/search', '/api/v2/search/episodes', '/api/v2/collections/nts-picks']);
+    expect(asked[0].searchParams.get('q')).toBe('harbor hour');
+    expect(asked[0].searchParams.getAll('types[]')).toEqual(['episode']);
+    expect(asked[1].searchParams.getAll('genres[]')).toEqual(['jazz']);
   });
 });
 

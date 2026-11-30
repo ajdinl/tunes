@@ -27,6 +27,7 @@
   --c-hearthis: #6fd6b8;
   --c-soundcloud: #ff8a4c;
   --c-mixcloud: #a796ff;
+  --c-nts: #d2d6de;
 
   --r-sm: 6px;
   --r: 8px;
@@ -82,6 +83,7 @@
   --c-hearthis: #13836a;
   --c-soundcloud: #c9500f;
   --c-mixcloud: #5a3fd1;
+  --c-nts: #3b414d;
   --bg-clear: rgba(244, 244, 246, 0);
   --deck-a: #ffffff;
   --deck-b: #f0f0f4;
@@ -314,6 +316,7 @@ select.field:disabled { opacity: 0.5; cursor: default; }
 .chip--jamendo { --c: var(--c-jamendo); }
 .chip--hearthis { --c: var(--c-hearthis); }
 .chip--mixcloud { --c: var(--c-mixcloud); }
+.chip--nts { --c: var(--c-nts); }
 .chip--soundcloud { --c: var(--c-soundcloud); }
 
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 20px; }
@@ -523,6 +526,7 @@ body.is-playing .tr.is-playing .tr__num::before { animation: bars 0.9s ease-in-o
 .src--soundcloud { --c: var(--c-soundcloud); }
 .src--hearthis { --c: var(--c-hearthis); }
 .src--mixcloud { --c: var(--c-mixcloud); }
+.src--nts { --c: var(--c-nts); }
 
 /* ------------------------------------------------------------ grid */
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 24px 20px; }

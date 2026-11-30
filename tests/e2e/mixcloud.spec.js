@@ -67,3 +67,23 @@ test('switching to another source pauses the widget and hides the dock; the end 
   expect(await page.evaluate(() => window.__mc.widgets.at(-1).playing)).toBe(false);
   await expect(page.locator('.scdock')).toBeHidden();
 });
+
+test('a pasted Mixcloud link opens a profile or a playlist; Play starts its shows', async ({ page }) => {
+  await open(page, '/search?q=' + encodeURIComponent('Listen: https://www.mixcloud.com/harbor-sessions/ (via app)'));
+  const section = page.locator('#main .sec', { has: page.locator('.sec__title', { hasText: 'Harbor Sessions on Mixcloud' }) });
+  await expect(section.locator('.tr__title')).toHaveText(['River Sessions #12']);
+  await expect(page.locator('#main .online')).toHaveCount(0); // a link opens, it isn't searched
+  await expect(section.locator('a.btn', { hasText: 'mixcloud.com' })).toHaveAttribute('href', 'https://www.mixcloud.com/harbor-sessions/');
+  await section.locator('.btn--primary', { hasText: 'Play' }).click();
+  await expect(page.locator('.scdock.scdock--mixcloud')).toBeVisible();
+  await expect(page.locator('.deck__title')).toHaveText('River Sessions #12');
+  await expectPlaying(page);
+
+  await open(page, '/search?q=' + encodeURIComponent('https://www.mixcloud.com/lena-moss/playlists/late-nights/'));
+  await expect(page.locator('#main .sec__title')).toHaveText('Late Nights on Mixcloud');
+  await expect(page.locator('#main .tr__title')).toHaveText(['Late Night Mix']);
+
+  await open(page, '/search?q=' + encodeURIComponent('https://www.mixcloud.com/nobody-here/'));
+  await expect(page.locator('#main .sec__title')).toHaveText('From Mixcloud');
+  await expect(page.locator('#main')).toContainText("This Mixcloud link doesn't exist or is private");
+});

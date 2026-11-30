@@ -1,4 +1,4 @@
-// Settings: language, appearance, music sources, Home sections, folders, ListenBrainz, Jamendo, Spotify import,
+// Settings: language, appearance, music sources, Home sections, folders, ListenBrainz, Jamendo (when on), Spotify import,
 // offline playback, backup, keyboard shortcuts and phone access.
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, FormEvent } from 'react';
@@ -12,7 +12,7 @@ import { tr, setLang, LANGUAGES, useLang } from '../lib/i18n.ts';
 import type { LangCode } from '../lib/i18n.ts';
 import { DEVICE_STYLES, DIAL_PREF, setDialStyle, useDialStyle } from '../lib/dial.ts';
 import type { DialStyle } from '../lib/dial.ts';
-import { norm, songs, SOURCES, cx } from '../lib/format.ts';
+import { JAMENDO_ON, norm, songs, SOURCES, cx } from '../lib/format.ts';
 import { Cover } from '../components/common.tsx';
 import { usePlayer } from '../lib/player.ts';
 import { media } from '../lib/media.ts';
@@ -183,7 +183,7 @@ function MusicTab() {
         </div>
       </Section>
 
-      <Section title="Jamendo">
+      {JAMENDO_ON && <Section title="Jamendo">
         <div className="form">
           <p className="muted">{tr('Creative Commons music. Get a free Client ID at ')}<a href="https://devportal.jamendo.com" {...ext}>devportal.jamendo.com</a>.</p>
           <form className="row" onSubmit={saveJamendo}>
@@ -192,7 +192,7 @@ function MusicTab() {
             <button className="btn">{tr('Save')}</button>
           </form>
         </div>
-      </Section>
+      </Section>}
 
       <Section title={tr('Import a playlist from Spotify')}>
         <div className="form">
@@ -514,7 +514,7 @@ function TextPickers() {
 }
 
 // ---- online sources you don't use: out of the menu, Search, Discover and Home
-const SHOWN_SOURCES = HIDEABLE_SOURCES.filter((s) => !(STANDALONE && s === 'jamendo')); // Jamendo needs a key
+const SHOWN_SOURCES = HIDEABLE_SOURCES.filter((s) => s !== 'jamendo' || (JAMENDO_ON && !STANDALONE)); // Jamendo needs a key
 
 function SourceSettings() {
   const look = useLook();

@@ -197,6 +197,21 @@ describe('online sources (through the fake internet)', () => {
     const hearthis = (await api.get('/api/search?q=afro&src=hearthis')).body.hearthis.items;
     expect(hearthis.map((t) => t.title)).toEqual(['Sunset Afro Set', 'Club Night Mix']);
     expect((await api.get('/api/hearthis/popular?genre=afrohouse')).body[0].source).toBe('hearthis');
+    // NTS: shows from the archive, in search and as picks or a genre's newest shows.
+    expect((await api.get('/api/search?q=harbor&src=nts')).body.nts.items.map((t) => t.title)).toEqual(['Harbor Hour w/ Kaito']);
+    expect((await api.get('/api/nts/shows')).body.map((t) => t.title)).toEqual(['Coastline Selects', 'Harbor Hour w/ Kaito']);
+    expect((await api.get('/api/nts/shows?genre=jazz')).body[0].source).toBe('nts');
+  });
+
+  it('opens a pasted Mixcloud link, also inside a share message', async () => {
+    const u = encodeURIComponent('Check this https://www.mixcloud.com/lena-moss/playlists/late-nights/ out');
+    const { body } = await api.get('/api/mixcloud/resolve?u=' + u);
+    expect(body).toMatchObject({ kind: 'playlist', name: 'Late Nights' });
+    expect(body.tracks.map((t) => t.title)).toEqual(['Late Night Mix']);
+    const missing = await api.get('/api/mixcloud/resolve?u=' + encodeURIComponent('https://www.mixcloud.com/nobody-here/'));
+    expect(missing.status).toBe(404);
+    expect(missing.body.error).toBe("This Mixcloud link doesn't exist or is private");
+    expect((await api.get('/api/mixcloud/resolve?u=' + encodeURIComponent('https://www.mixcloud.com/discover/house/'))).status).toBe(400);
   });
 
   it('serves Audius trending and artist pages, Archive items and radio lists', async () => {

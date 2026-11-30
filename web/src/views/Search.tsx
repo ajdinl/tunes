@@ -1,4 +1,5 @@
-// Search: your collection first, then the online sources. A pasted SoundCloud link opens that song, set or artist.
+// Search: your collection first, then the online sources. A pasted SoundCloud or Mixcloud link
+// opens that song, set, playlist or artist.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
@@ -10,17 +11,19 @@ import { StationGrid } from '../components/StationGrid.tsx';
 import { artistTile, albumTile, audiusArtistTile, archiveTile } from './tiles.tsx';
 import type { AudiusArtist, ArchiveResult } from './tiles.tsx';
 import { tr } from '../lib/i18n.ts';
-import { SOURCES, byKind, cx } from '../lib/format.ts';
+import { JAMENDO_ON, SOURCES, byKind, cx } from '../lib/format.ts';
 import { player } from '../lib/player.ts';
 import { store, useStore, api } from '../lib/store.ts';
 import type { Track } from '../lib/store.ts';
+import type { MixcloudLink } from '../../../lib/types.ts';
 import { replaceUrl } from '../lib/router.ts';
 import type { Route } from '../lib/router.ts';
 import { findSoundCloudUrl } from '../lib/soundcloud.ts';
+import { findMixcloudUrl } from '../lib/mixcloud.ts';
 import { getLook, useLook } from '../lib/look.ts';
 
 // The online sources you picked are remembered while the app is open.
-let lastSources = ['audius', 'hearthis', 'mixcloud', 'archive', 'radio', 'jamendo'];
+let lastSources = ['audius', 'hearthis', 'mixcloud', 'nts', 'archive', 'radio', 'jamendo'];
 
 type Kind = 'all' | 'songs' | 'sets' | 'albums' | 'artists' | 'radio';
 const KINDS: ChipOption<Kind>[] = [
@@ -32,10 +35,11 @@ const KINDS: ChipOption<Kind>[] = [
   { value: 'radio', label: 'Radio stations' },
 ];
 // Which online sources each category needs.
+const JAMENDO = JAMENDO_ON ? ['jamendo'] : [];
 const KIND_SOURCES: Record<Kind, string[]> = {
-  all: ['audius', 'artists', 'hearthis', 'mixcloud', 'archive', 'radio', 'jamendo'],
-  songs: ['audius', 'hearthis', 'jamendo'],
-  sets: ['audius', 'hearthis', 'mixcloud', 'jamendo'],
+  all: ['audius', 'artists', 'hearthis', 'mixcloud', 'nts', 'archive', 'radio', ...JAMENDO],
+  songs: ['audius', 'hearthis', ...JAMENDO],
+  sets: ['audius', 'hearthis', 'mixcloud', 'nts', ...JAMENDO],
   albums: ['archive'],
   artists: ['artists'],
   radio: ['radio'],
@@ -45,7 +49,7 @@ const HINTS = ['lofi', 'jazz', 'techno set', 'boiler room', 'Grateful Dead', 'am
 const TOUCH = matchMedia('(hover: none)').matches;
 
 interface Block { items?: unknown[]; error?: string }
-type BlockKey = 'artists' | 'audius' | 'hearthis' | 'mixcloud' | 'jamendo' | 'archive' | 'radio';
+type BlockKey = 'artists' | 'audius' | 'hearthis' | 'mixcloud' | 'nts' | 'jamendo' | 'archive' | 'radio';
 type SearchData = Partial<Record<BlockKey, Block>>;
 type Online =
   | { state: 'idle' }
@@ -55,6 +59,14 @@ type Online =
   | { state: 'done'; data: SearchData };
 
 const isKind = (v: string | null): v is Kind => KINDS.some((k) => k.value === v);
+
+// A link pasted into the search box opens that song, set or page instead of searching.
+function pastedLink(q: string): { site: 'soundcloud' | 'mixcloud'; url: string } | null {
+  const sc = findSoundCloudUrl(q);
+  if (sc) return { site: 'soundcloud', url: sc };
+  const mc = findMixcloudUrl(q);
+  return mc ? { site: 'mixcloud', url: mc } : null;
+}
 
 export function Search({ route }: { route: Route }) {
   // The address is read once; after that the screen owns its state and keeps the address in sync.
@@ -82,7 +94,7 @@ export function Search({ route }: { route: Route }) {
     setQuery(q);
     setKind(k);
     clearTimeout(timer.current);
-    if (!q || findSoundCloudUrl(q)) { setOnline({ state: 'idle' }); return; }
+    if (!q || pastedLink(q)) { setOnline({ state: 'idle' }); return; }
     const hidden = getLook().hide;
     const src = KIND_SOURCES[k].filter((x) => { const s = x === 'artists' ? 'audius' : x; return srcs.includes(s) && !hidden.includes(s); });
     if (!src.length) { setOnline({ state: 'nosrc' }); return; }
@@ -125,7 +137,7 @@ export function Search({ route }: { route: Route }) {
   if (query) qs.set('q', query);
   if (kind !== 'all') qs.set('type', kind);
   const here = '/search?' + qs;
-  const scUrl = query ? findSoundCloudUrl(query) : null;
+  const link = query ? pastedLink(query) : null;
 
   let body: ReactNode;
   if (!query) {
@@ -135,11 +147,13 @@ export function Search({ route }: { route: Route }) {
         <div className="chips">
           {HINTS.map((x) => <button key={x} type="button" className="chip" onClick={() => { setInput(x); run(x); }}>{x}</button>)}
         </div>
-        <p className="muted">{tr('You can also paste a SoundCloud link to a song, set or artist.')}</p>
+        <p className="muted">{tr('You can also paste a SoundCloud or Mixcloud link to a song, set, playlist or artist.')}</p>
       </div>
     );
-  } else if (scUrl) {
-    body = <SoundCloudResult key={query} url={scUrl} here={here} />;
+  } else if (link?.site === 'soundcloud') {
+    body = <SoundCloudResult key={query} url={link.url} here={here} />;
+  } else if (link?.site === 'mixcloud') {
+    body = <MixcloudResult key={query} url={link.url} here={here} />;
   } else if (local) {
     const localTracks = local.tracks.filter(byKind(kind));
     const showArtists = ['all', 'artists'].includes(kind) && local.artists.length > 0;
@@ -173,7 +187,7 @@ export function Search({ route }: { route: Route }) {
     );
   }
 
-  const onlineSrc = ['audius', 'hearthis', 'mixcloud', 'archive', 'radio'].concat(store.settings.hasJamendo ? ['jamendo'] : []).filter((s) => !look.hide.includes(s));
+  const onlineSrc = ['audius', 'hearthis', 'mixcloud', 'nts', 'archive', 'radio'].concat(JAMENDO_ON && store.settings.hasJamendo ? ['jamendo'] : []).filter((s) => !look.hide.includes(s));
   // Radio turned off in Settings → Music sources: no radio category either (your collection has no stations).
   const kinds = look.hide.includes('radio') ? KINDS.filter((x) => x.value !== 'radio') : KINDS;
 
@@ -233,6 +247,7 @@ function OnlineResults({ online, q, kind, here, retry }: { online: Online; q: st
       {block<Track>('audius', tracksTitle('Audius') || tr('Audius: independent artists'), (items) => <TrackList tracks={items} context={ctx('Audius')} />, byKind(kind))}
       {block<Track>('hearthis', tracksTitle('hearthis.at') || tr('hearthis.at: DJ mixes and electronic music'), (items) => <TrackList tracks={items} context={ctx('hearthis.at')} />, byKind(kind))}
       {block<Track>('mixcloud', tracksTitle('Mixcloud') || tr('Mixcloud: DJ sets and radio shows'), (items) => <TrackList tracks={items} context={ctx('Mixcloud')} />, byKind(kind))}
+      {block<Track>('nts', tr('NTS Radio: shows from the archive'), (items) => <TrackList tracks={items} context={ctx('NTS Radio')} />)}
       {block<Track>('jamendo', tracksTitle('Jamendo') || tr('Jamendo: Creative Commons'), (items) => <TrackList tracks={items} context={ctx('Jamendo')} />, byKind(kind))}
       {block<ArchiveResult>('archive', tr('Internet Archive: concerts and releases'), (items) => <Grid items={items.map(archiveTile)} />)}
       {block<Track>('radio', tr('Radio stations'), (items) => <StationGrid list={items} />)}
@@ -240,34 +255,35 @@ function OnlineResults({ online, q, kind, here, retry }: { online: Online; q: st
   );
 }
 
-// A pasted SoundCloud link: one result that plays through SoundCloud's own player.
-type Resolved = { state: 'loading' } | { state: 'error'; msg: string } | { state: 'done'; track: Track };
+// Opens a pasted link through the API; a newer link drops the older answer.
+type Resolved<T> = { state: 'loading' } | { state: 'error'; msg: string } | { state: 'done'; value: T };
 
-function SoundCloudResult({ url, here }: { url: string; here: string }) {
-  const [res, setRes] = useState<Resolved>({ state: 'loading' });
+function useResolve<T>(path: string): Resolved<T> {
+  const [res, setRes] = useState<Resolved<T>>({ state: 'loading' });
   useEffect(() => {
     let cancelled = false;
-    api<{ track: Track }>('/api/soundcloud/resolve?u=' + encodeURIComponent(url))
-      .then(({ track }) => { if (!cancelled) setRes({ state: 'done', track }); })
+    api<T>(path)
+      .then((value) => { if (!cancelled) setRes({ state: 'done', value }); })
       .catch((e: Error) => { if (!cancelled) setRes({ state: 'error', msg: e.message }); });
     return () => { cancelled = true; };
-  }, [url]);
+  }, [path]);
+  return res;
+}
 
+// A pasted SoundCloud link: one result that plays through SoundCloud's own player.
+function SoundCloudResult({ url, here }: { url: string; here: string }) {
+  const res = useResolve<{ track: Track }>('/api/soundcloud/resolve?u=' + encodeURIComponent(url));
   let box: ReactNode;
   if (res.state === 'loading') box = <Loading text={tr('Opening the SoundCloud link…')} />;
   else if (res.state === 'error') box = <ErrorBox msg={res.msg} />;
   else {
-    const { track } = res;
+    const { track } = res.value;
     const context = { label: 'SoundCloud', href: here };
     const what = ({ track: tr('Song'), set: tr('Set or playlist'), artist: tr('Artist page: plays their songs') } as Record<string, string>)[track.kind || ''] || '';
     box = (
       <>
         <TrackList tracks={[track]} context={context} />
-        <div className="row" style={{ marginTop: '14px', gap: '10px', flexWrap: 'wrap' }}>
-          <button type="button" className="btn btn--primary" onClick={() => player.playList([track], 0, { shuffle: false, context })}>
-            <Icon name="play" size={16} />{tr('Play')}</button>
-          <a className="btn" href={track.link || undefined} target="_blank" rel="noopener"><Icon name="external" size={16} />soundcloud.com</a>
-        </div>
+        <LinkActions tracks={[track]} context={context} href={track.link || url} site="soundcloud.com" />
         <p className="muted" style={{ marginTop: '14px', maxWidth: '68ch' }}>
           {[what, tr('It plays in SoundCloud\'s own player, so the equalizer, spectrum and offline playback don\'t work for it, and SoundCloud may show ads.')].filter(Boolean).join('. ')}
         </p>
@@ -275,4 +291,43 @@ function SoundCloudResult({ url, here }: { url: string; here: string }) {
     );
   }
   return <Section title={tr('From SoundCloud')}><div>{box}</div></Section>;
+}
+
+// A pasted Mixcloud link: a show, a playlist or someone's shows, played by Mixcloud's own player.
+function MixcloudResult({ url, here }: { url: string; here: string }) {
+  const res = useResolve<MixcloudLink>('/api/mixcloud/resolve?u=' + encodeURIComponent(url));
+  let box: ReactNode;
+  let title = tr('From Mixcloud');
+  if (res.state === 'loading') box = <Loading text={tr('Opening the Mixcloud link…')} />;
+  else if (res.state === 'error') box = <ErrorBox msg={res.msg} />;
+  else {
+    const { kind, name, tracks } = res.value;
+    if (kind !== 'show') title = tr('{name} on Mixcloud', { name });
+    const context = { label: 'Mixcloud: ' + name, href: here };
+    box = (
+      <>
+        {/* A profile or playlist can be long: Play goes above it. */}
+        <LinkActions tracks={tracks} context={context} href={url} site="mixcloud.com" above />
+        <TrackList tracks={tracks} context={context} emptyText={tr('No shows here yet.')} />
+        <p className="muted" style={{ marginTop: '14px', maxWidth: '68ch' }}>
+          {tr('It plays in Mixcloud\'s own player, so the equalizer, spectrum and offline playback don\'t work for it.')}
+        </p>
+      </>
+    );
+  }
+  return <Section title={title}><div>{box}</div></Section>;
+}
+
+function LinkActions({ tracks, context, href, site, above = false }: {
+  tracks: Track[]; context: { label: string; href: string }; href: string; site: string; above?: boolean;
+}) {
+  return (
+    <div className="row" style={{ [above ? 'marginBottom' : 'marginTop']: '14px', gap: '10px', flexWrap: 'wrap' }}>
+      {tracks.length > 0 && (
+        <button type="button" className="btn btn--primary" onClick={() => player.playList(tracks, 0, { shuffle: false, context })}>
+          <Icon name="play" size={16} />{tr('Play')}</button>
+      )}
+      <a className="btn" href={href} target="_blank" rel="noopener"><Icon name="external" size={16} />{site}</a>
+    </div>
+  );
 }

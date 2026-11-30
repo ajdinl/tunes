@@ -1,4 +1,5 @@
-// Discover: popular on Audius, hearthis.at and Mixcloud, Internet Archive collections, Jamendo.
+// Discover: popular on Audius, hearthis.at and Mixcloud, NTS Radio shows, Internet Archive
+// collections, Jamendo (only when sources with an API key are on).
 import { useEffect, useState } from 'react';
 
 import { Header, ChipPicker, Grid, Loading, ErrorBox } from '../components/common.tsx';
@@ -7,7 +8,7 @@ import { TrackList } from '../components/TrackList.tsx';
 import { archiveTile } from './tiles.tsx';
 import type { ArchiveResult } from './tiles.tsx';
 import { tr } from '../lib/i18n.ts';
-import { byKind } from '../lib/format.ts';
+import { JAMENDO_ON, byKind } from '../lib/format.ts';
 import { store, useStore, api } from '../lib/store.ts';
 import type { Track } from '../lib/store.ts';
 import type { Route } from '../lib/router.ts';
@@ -35,13 +36,21 @@ const MIXCLOUD_TAGS: ChipOption[] = [
   { value: 'afro-house', label: 'Afro House' }, { value: 'techno', label: 'Techno' }, { value: 'drum-and-bass', label: 'Drum & Bass' },
   { value: 'hip-hop', label: 'Hip Hop' }, { value: 'soul', label: 'Soul' }, { value: 'jazz', label: 'Jazz' }, { value: 'ambient', label: 'Ambient' },
 ];
-// Jamendo needs a key, which the phone-only version doesn't ask for.
+// NTS's main genres; '' is NTS Picks, the station's own selection.
+const NTS_GENRES: ChipOption[] = [
+  { value: '', label: 'NTS Picks' }, { value: 'housetechno', label: 'House & Techno' }, { value: 'ambientnewage', label: 'Ambient' },
+  { value: 'jazz', label: 'Jazz' }, { value: 'soulrhythm', label: 'Soul & R&B' }, { value: 'hiphoprandb', label: 'Hip Hop' },
+  { value: 'electronicadowntempo', label: 'Electronica' }, { value: 'discoboogie', label: 'Disco & Boogie' },
+  { value: 'latinbrazil', label: 'Latin & Brazil' }, { value: 'africanmiddleeast', label: 'African & Middle Eastern' }, { value: 'caribbean', label: 'Caribbean' },
+];
+// Jamendo needs a key, which the phone-only version never asks for.
 const ALL_TABS = [
   { value: 'audius', label: 'Audius' },
   { value: 'hearthis', label: 'hearthis.at' },
   { value: 'mixcloud', label: 'Mixcloud' },
+  { value: 'nts', label: 'NTS Radio' },
   { value: 'archive', label: 'Internet Archive' },
-  ...(STANDALONE ? [] : [{ value: 'jamendo', label: 'Jamendo' }]),
+  ...(JAMENDO_ON && !STANDALONE ? [{ value: 'jamendo', label: 'Jamendo' }] : []),
 ];
 // The tabs whose source isn't turned off in Settings → Music sources.
 export const discoverTabs = (hidden: string[]) => ALL_TABS.filter((t) => !hidden.includes(t.value));
@@ -76,6 +85,7 @@ export function Discover({ route }: { route: Route }) {
         {tab === 'audius' && <AudiusTab />}
         {tab === 'hearthis' && <HearthisTab />}
         {tab === 'mixcloud' && <MixcloudTab />}
+        {tab === 'nts' && <NtsTab />}
         {tab === 'archive' && <ArchiveTab />}
         {tab === 'jamendo' && <JamendoTab />}
         {!tab && <p className="empty">{tr('All sources of this page are turned off. Turn them on in Settings → Music sources.')}</p>}
@@ -147,6 +157,25 @@ function MixcloudTab() {
         {res.state === 'loading' && <Loading />}
         {res.state === 'error' && <ErrorBox msg={tr('Mixcloud isn\'t responding: ') + res.msg} retry={retry} />}
         {res.state === 'done' && <TrackList tracks={res.value} context={{ label: 'Mixcloud' + (tag ? ', ' + label : ''), href: '/discover?source=mixcloud' }} />}
+      </div>
+    </>
+  );
+}
+
+function NtsTab() {
+  const [genre, setGenre] = useState('');
+  const [res, retry] = useFetch<Track[]>('/api/nts/shows?genre=' + encodeURIComponent(genre));
+  const label = NTS_GENRES.find((g) => g.value === genre)?.label;
+  return (
+    <>
+      <p className="muted pad">{tr('Shows from NTS, a radio station from London with DJs and musicians from all over the world. Its picks, or the newest shows of a genre. They play in SoundCloud\'s own player.')}</p>
+      <div className="toolbar">
+        <ChipPicker options={NTS_GENRES} initial="" onPick={setGenre} label={tr('Genre')} />
+      </div>
+      <div>
+        {res.state === 'loading' && <Loading />}
+        {res.state === 'error' && <ErrorBox msg={tr('NTS isn\'t responding: ') + res.msg} retry={retry} />}
+        {res.state === 'done' && <TrackList tracks={res.value} context={{ label: 'NTS Radio, ' + label, href: '/discover?source=nts' }} emptyText={tr('No shows here yet.')} />}
       </div>
     </>
   );

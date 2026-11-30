@@ -130,6 +130,9 @@ interface GripHandlers {
   onKeyDown: (e: ReactKeyboardEvent<HTMLButtonElement>) => void;
 }
 
+// Some sources don't say how long a recording is (NTS, SoundCloud links): blank, not 0:00.
+const length = (t: Track): string => (t.live ? tr('live') : t.duration ? fmtTime(t.duration) : '');
+
 function Row({ t, i, current, paused, fav, lead, album, coverArt, onPlay, menu, grip, dragState }: {
   t: Track; i: number; current: boolean; paused: boolean; fav: boolean; lead: ReactNode; album: boolean; coverArt: boolean;
   onPlay: () => void; menu: () => ReturnType<typeof trackMenu>; grip: GripHandlers | null; dragState: 'drag' | 'before' | 'after' | null;
@@ -171,7 +174,7 @@ function Row({ t, i, current, paused, fav, lead, album, coverArt, onPlay, menu, 
       <span className="tr__src"><SourceTag source={t.source} /></span>
       <button type="button" className={cx('tr__fav', fav && 'is-on')} aria-pressed={fav} aria-label={fav ? tr('Remove from favorites') : tr('Add to favorites')}
         onClick={(e) => { e.stopPropagation(); toggleFav(t); }}><Icon name={fav ? 'heartFill' : 'heart'} size={17} /></button>
-      <span className="tr__dur">{t.live ? tr('live') : fmtTime(t.duration || 0)}</span>
+      <span className="tr__dur">{length(t)}</span>
       <button type="button" className="tr__more" aria-label={tr('More options')}
         onClick={(e) => { e.stopPropagation(); const b = e.currentTarget.getBoundingClientRect(); openMenu(b.left - 180, b.bottom + 4, menu()); }}><Icon name="more" size={18} /></button>
     </div>

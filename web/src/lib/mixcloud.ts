@@ -36,6 +36,12 @@ function loadApi(): Promise<NonNullable<Window['Mixcloud']>> {
   return apiPromise;
 }
 
+// A Mixcloud address in a search (a pasted share message may contain more words).
+export function findMixcloudUrl(text: unknown): string | null {
+  const m = /https?:\/\/(?:www\.|m\.)?mixcloud\.com\/[^\s"'<>]+/i.exec(String(text || ''));
+  return m ? m[0] : null;
+}
+
 // The show's key ('/user/show/') from its address on www.mixcloud.com.
 export const mixcloudKey = (url: string): string => {
   try { return new URL(url).pathname; } catch { return ''; }

@@ -3,7 +3,7 @@
 // Runs on the server and, in the phone-only version, in the browser (every API here
 // allows cross-origin requests), so it uses only fetch and Web Crypto.
 import { httpError } from './types.ts';
-import type { HttpError, Track } from './types.ts';
+import type { HttpError, MixcloudLink, Track } from './types.ts';
 
 const UA = 'Tunes/1.0 (personal music player)';
 const APP = 'Tunes';
@@ -385,6 +385,22 @@ async function mixcloudList(d: { data?: unknown } | null): Promise<Track[]> {
   return (await Promise.all(list.map(mixcloudShow))).filter((t): t is Track => t !== null);
 }
 
+const MC_HOSTS = /^(www\.|m\.)?mixcloud\.com$/;
+// Mixcloud's own pages, which are not a person, a show or a playlist.
+const MC_PAGES = ['discover', 'search', 'upload', 'dashboard', 'settings', 'live', 'select', 'categories', 'tag', 'pro', 'about', 'legal', 'developers'];
+// Tabs of someone's profile; all of them open that person's shows.
+const MC_PROFILE_TABS = ['uploads', 'shows', 'favorites', 'listens', 'reposts', 'stream', 'hosts'];
+
+async function mixcloudGet<T>(path: string): Promise<T> {
+  try {
+    return await getJSON<T>(MIXCLOUD + path);
+  } catch (e) {
+    throw (e as HttpError).status === 404
+      ? httpError("This Mixcloud link doesn't exist or is private", 404)
+      : httpError('Mixcloud is not responding', 502);
+  }
+}
+
 export const mixcloud = {
   // Mixcloud's own genre tags (/discover/<tag>/popular/); '' is the overall popular list.
   TAGS: ['house', 'deep-house', 'afro-house', 'techno', 'drum-and-bass', 'hip-hop', 'soul', 'jazz', 'ambient'],
@@ -394,6 +410,114 @@ export const mixcloud = {
   async popular(tag = '', count = 40): Promise<Track[]> {
     const path = this.TAGS.includes(tag) ? `/discover/${tag}/popular/` : '/popular/';
     return mixcloudList(await getJSON(`${MIXCLOUD}${path}?limit=${count}`));
+  },
+
+  // A Mixcloud address from free text (a pasted share message may contain more words).
+  find(text: unknown): string | null {
+    const m = /https?:\/\/(?:www\.|m\.)?mixcloud\.com\/[^\s"'<>]+/i.exec(String(text || ''));
+    return m ? m[0] : null;
+  },
+
+  async resolve(raw: string): Promise<MixcloudLink> {
+    let parts: string[];
+    try {
+      const u = new URL(raw);
+      if (!MC_HOSTS.test(u.hostname)) throw httpError('Not a Mixcloud link', 400);
+      parts = u.pathname.split('/').filter(Boolean).map(decodeURIComponent);
+    } catch (e) {
+      throw (e as HttpError).status ? e : httpError('Invalid address', 400);
+    }
+    if (!parts.length || parts.length > 3 || MC_PAGES.includes(parts[0].toLowerCase())) throw httpError('Paste a link to a Mixcloud show, playlist or profile', 400);
+    const path = '/' + parts.map(enc).join('/') + '/';
+    if (parts.length === 1 || (parts.length === 2 && MC_PROFILE_TABS.includes(parts[1]))) {
+      const user = '/' + enc(parts[0]) + '/';
+      const [who, list] = await Promise.all([
+        mixcloudGet<{ name?: string; username?: string }>(user),
+        mixcloudGet<{ data?: unknown }>(user + 'cloudcasts/?limit=100'),
+      ]);
+      return { kind: 'user', name: who.name || who.username || parts[0], tracks: await mixcloudList(list) };
+    }
+    if (parts.length === 3 && parts[1] === 'playlists') {
+      const [playlist, list] = await Promise.all([
+        mixcloudGet<{ name?: string }>(path),
+        mixcloudGet<{ data?: unknown }>(path + 'cloudcasts/?limit=100'),
+      ]);
+      return { kind: 'playlist', name: playlist.name || parts[2], tracks: await mixcloudList(list) };
+    }
+    if (parts.length !== 2) throw httpError('Paste a link to a Mixcloud show, playlist or profile', 400);
+    const show = await mixcloudShow(await mixcloudGet<MixcloudShowRaw>(path));
+    if (!show) throw httpError("This Mixcloud link doesn't exist or is private", 404);
+    return { kind: 'show', name: show.title, tracks: [show] };
+  },
+};
+
+// ---------------------------------------------------------------- NTS Radio
+// The archive of NTS, a radio station from London: one- and two-hour shows by DJs and
+// musicians from around the world. Search and lists need no key (CORS allowed). NTS keeps
+// the recordings on SoundCloud (a few on Mixcloud), so they play through those embedded
+// players and are never downloaded. NTS doesn't say how long a show is.
+const NTS = 'https://www.nts.live/api/v2';
+
+interface NtsEpisodeRaw {
+  // Search results and collections name the same things differently.
+  title?: string; name?: string; article?: { path?: string }; show_alias?: string; episode_alias?: string;
+  audio_sources?: { url?: string; source?: string }[] | null;
+  image?: Record<string, string>; media?: Record<string, string>;
+  genres?: { name?: string; value?: string }[];
+  local_date?: string; broadcast?: string;
+}
+
+// The recording's address on SoundCloud or Mixcloud, without tracking parameters.
+function ntsAudio(list: NtsEpisodeRaw['audio_sources']): string | null {
+  for (const a of list || []) {
+    const raw = webUrl(a?.url);
+    if (!raw) continue;
+    try {
+      const u = new URL(raw);
+      if (u.protocol === 'https:' && (u.hostname === 'soundcloud.com' || u.hostname === 'www.mixcloud.com')) return u.origin + u.pathname;
+    } catch { /* not an address */ }
+  }
+  return null;
+}
+
+async function ntsEpisode(e: NtsEpisodeRaw | null | undefined): Promise<Track | null> {
+  if (!e) return null;
+  const path = e.article?.path || (e.show_alias && e.episode_alias ? `/shows/${e.show_alias}/episodes/${e.episode_alias}` : '');
+  const title = (e.title || e.name || '').trim();
+  const stream = ntsAudio(e.audio_sources);
+  if (!title || !stream || !/^\/shows\/[\w-]+\/episodes\/[\w-]+$/.test(path)) return null;
+  const year = Number(/\b(?:19|20)\d\d\b/.exec(e.broadcast || e.local_date || '')?.[0]);
+  const img = e.image || e.media || {};
+  const genre = e.genres?.[0];
+  return {
+    id: 'nts:' + (await sha1(path)).slice(0, 16),
+    source: 'nts',
+    title,
+    artist: 'NTS Radio',
+    genre: (genre?.name || genre?.value || '').trim() || null,
+    year: Number.isFinite(year) ? year : null,
+    cover: webUrl(img.medium_large || img.picture_medium_large || img.background_medium_large || img.large),
+    link: 'https://www.nts.live' + path,
+    stream, // played by the SoundCloud or Mixcloud widget, never downloaded
+  };
+}
+
+async function ntsList(d: { results?: unknown } | null): Promise<Track[]> {
+  const list = Array.isArray(d?.results) ? (d.results as NtsEpisodeRaw[]) : [];
+  return (await Promise.all(list.map(ntsEpisode))).filter((t): t is Track => t !== null);
+}
+
+export const nts = {
+  // NTS's main genres (/api/v2/genres); '' is NTS Picks, the station's own selection.
+  GENRES: ['housetechno', 'ambientnewage', 'jazz', 'soulrhythm', 'hiphoprandb', 'electronicadowntempo', 'discoboogie', 'latinbrazil', 'africanmiddleeast', 'caribbean'],
+  async search(q: string, count = 40): Promise<Track[]> {
+    return ntsList(await getJSON(`${NTS}/search?q=${enc(q)}&version=2&offset=0&limit=${Math.min(count, 60)}&types%5B%5D=episode`));
+  },
+  // The newest shows of a genre, or NTS Picks.
+  async shows(genre = ''): Promise<Track[]> {
+    return ntsList(await getJSON(this.GENRES.includes(genre)
+      ? `${NTS}/search/episodes?offset=0&limit=40&genres%5B%5D=${genre}`
+      : `${NTS}/collections/nts-picks`));
   },
 };
 

@@ -15,7 +15,7 @@ import QRCode from 'qrcode';
 import { Store, cleanTrack, ICONS, DEFAULT_ICON, tildify } from './lib/store.ts';
 import type { PlaylistPatch, SettingsPatch } from './lib/store.ts';
 import { Library, MIME, AUDIO_EXT } from './lib/library.ts';
-import { audius, archive, radio, jamendo, hearthis, mixcloud, lyrics, listenbrainz, soundcloud } from './lib/sources.ts';
+import { audius, archive, radio, jamendo, hearthis, mixcloud, nts, lyrics, listenbrainz, soundcloud } from './lib/sources.ts';
 import { proxyAudio, SAFE_HEADERS } from './lib/proxy.ts';
 import { assertPublicUrl } from './lib/netguard.ts';
 import { httpError } from './lib/types.ts';
@@ -240,6 +240,11 @@ route('GET', /^\/api\/soundcloud\/resolve$/, async (req, res, m, q) => {
   json(res, 200, { track: await soundcloud.resolve(raw) });
 });
 
+// A pasted Mixcloud link -> a show, a playlist or someone's shows (played by the Mixcloud widget).
+route('GET', /^\/api\/mixcloud\/resolve$/, async (req, res, m, q) => {
+  json(res, 200, await mixcloud.resolve(mixcloud.find(q.get('u')) || q.get('u') || ''));
+});
+
 route('GET', /^\/api\/events$/, (req, res) => {
   res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
   res.write('retry: 3000\n\n');
@@ -264,6 +269,7 @@ route('GET', /^\/api\/search$/, async (req, res, m, q) => {
     jamendo: () => jamendo.search(term, store.data.settings.jamendoClientId, many ? 100 : 30),
     hearthis: () => hearthis.search(term, many ? 100 : 40),
     mixcloud: () => mixcloud.search(term, many ? 100 : 40),
+    nts: () => nts.search(term, many ? 60 : 40),
   };
   const keys = wanted.filter((k) => jobs[k] && (k !== 'jamendo' || store.data.settings.jamendoClientId));
   const results = await Promise.allSettled(keys.map((k) => jobs[k]()));
@@ -292,6 +298,8 @@ route('GET', /^\/api\/radio\/top$/, async (req, res) => json(res, 200, await rad
 route('GET', /^\/api\/hearthis\/popular$/, async (req, res, m, q) => json(res, 200, await hearthis.popular(q.get('genre') || '')));
 
 route('GET', /^\/api\/mixcloud\/popular$/, async (req, res, m, q) => json(res, 200, await mixcloud.popular(q.get('tag') || '')));
+
+route('GET', /^\/api\/nts\/shows$/, async (req, res, m, q) => json(res, 200, await nts.shows(q.get('genre') || '')));
 
 route('GET', /^\/api\/jamendo\/popular$/, async (req, res, m, q) =>
   json(res, 200, await jamendo.popular(store.data.settings.jamendoClientId, q.get('tag') || '')));

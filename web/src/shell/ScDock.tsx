@@ -1,10 +1,10 @@
-// SoundCloud and Mixcloud play in their own embedded players. The one in use stays on
+// SoundCloud and Mixcloud (and NTS shows, kept on one of them) play in their own embedded players. The one in use stays on
 // screen (both services require that), and can be folded down to a small bar.
 import { useEffect, useRef } from 'react';
 
 import { Icon, IconButton } from '../components/Icon.tsx';
 import { shell, useShell } from './ui.ts';
-import { player, usePlayer } from '../lib/player.ts';
+import { player, usePlayer, widgetName } from '../lib/player.ts';
 import { tr } from '../lib/i18n.ts';
 import { cx } from '../lib/format.ts';
 import { toast } from '../lib/feedback.ts';
@@ -13,7 +13,7 @@ const NAMES: Record<string, string> = { soundcloud: 'SoundCloud', mixcloud: 'Mix
 
 export function ScDock() {
   const ui = useShell();
-  const source = usePlayer('track').track?.source || '';
+  const source = widgetName(usePlayer('track').track) || '';
   const name = NAMES[source] || '';
   const scBody = useRef<HTMLDivElement>(null);
   const mcBody = useRef<HTMLDivElement>(null);
@@ -26,7 +26,7 @@ export function ScDock() {
   useEffect(() => {
     const blocked = () => {
       shell.set({ scMin: false });
-      toast(tr('Tap play in the {name} player to start', { name: NAMES[player.track?.source || ''] || '' }));
+      toast(tr('Tap play in the {name} player to start', { name: NAMES[widgetName(player.track) || ''] || '' }));
     };
     player.addEventListener('scblocked', blocked);
     return () => player.removeEventListener('scblocked', blocked);

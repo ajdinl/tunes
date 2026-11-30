@@ -10,10 +10,10 @@ Lični muzički player bez pretplate. Na jednom mjestu spaja muziku sa računara
 | Radio Browser | Preko 40.000 internet radio stanica, sa nazivom pjesme koja ide uživo | – |
 | hearthis.at | DJ miksevi i elektronska muzika (offline kopije gdje izvođač dozvoljava preuzimanje) | – |
 | Mixcloud | DJ setovi i radio emisije, u Mixcloudovom plejeru (bez preuzimanja) | – |
+| NTS Radio | Arhiva NTS-a: radio emisije DJ-eva i muzičara iz cijelog svijeta, u SoundCloudovom ili Mixcloudovom plejeru | – |
 | SoundCloud | Pjesme, setovi i izvođači preko zalijepljenog linka, u SoundCloudovom plejeru | – |
 | LRCLIB | Tekstovi pjesama, često sinhronizovani sa muzikom | – |
 | ListenBrainz | Historija slušanja, statistike i preporuke (opciono) | token |
-| Jamendo | Creative Commons muzika (opciono) | client ID |
 
 ## Pokretanje
 
@@ -52,7 +52,7 @@ Da izgleda kao prava aplikacija: klikni **Instaliraj aplikaciju** u lijevom meni
 - Samo ono što koristiš: isključi izvore koji ti ne trebaju (nestanu iz menija, Pretrage, Otkrij i Početne) i izaberi koje sekcije Početna prikazuje i kojim redom
 - Pretraga kroz sve izvore odjednom, sa kategorijama: pjesme, setovi i miksevi, albumi i koncerti, izvođači, radio. Kad pređeš mišem preko izvora, piše šta on nudi. Na iPhoneu tastatura ima dugme Search, koje i skloni tastaturu
 - Jedan klik ili dodir pušta pjesmu u svakoj listi; na pjesmi koja svira pauzira i nastavlja, a na telefonu ta pjesma uvijek pokazuje dugme za pauzu
-- Otkrij: popularna muzika sa Audius-a, DJ miksevi po žanru sa hearthis.at, popularni DJ setovi i radio emisije po žanru sa Mixclouda, koncerti sa Internet Archive-a
+- Otkrij: popularna muzika sa Audius-a, DJ miksevi po žanru sa hearthis.at, popularni DJ setovi i radio emisije po žanru sa Mixclouda, izbor NTS Radija ili njegove najnovije emisije po žanru, koncerti sa Internet Archive-a
 - Izdvojene radio stanice: ručno odabrane stanice bez reklama koje podržavaju slušaoci (Radio Paradise, NTS, FIP, KEXP, Radio Swiss Jazz) na vrhu stranice Radio, provjerene da sviraju i na računaru i na telefonu
 - Stranice izvođača sa Audius-a (sve njihove pjesme i setovi)
 - Izvođači, albumi, pjesme, omiljene
@@ -70,11 +70,13 @@ Da izgleda kao prava aplikacija: klikni **Instaliraj aplikaciju** u lijevom meni
 - Slušanje na mobitelu kod kuće (Wi-Fi) i van kuće (Tailscale), preko QR koda
 - Offline buffer: trenutna i sljedeće pjesme se skidaju na telefon, pa muzika svira i kad nestane interneta. Pjesme koje nisu puštane 3 dana brišu se same
 - Nastavak slušanja na drugom uređaju od iste sekunde (laptop → mobitel i obrnuto), sa blagim prelazom umjesto naglog prekida (sam iPhone staje odmah: iOS aplikacijama ne da mijenjati jačinu zvuka); muzika svira samo na jednom uređaju ili tabu
-- Mixcloud: DJ setovi i radio emisije u pretrazi (Sve, Setovi i miksevi) i u Otkrij, puštaju se preko zvaničnog Mixcloud plejera koji stoji u malom prozoru koji se može spustiti
+- Mixcloud: DJ setovi i radio emisije u pretrazi (Sve, Setovi i miksevi) i u Otkrij, puštaju se preko zvaničnog Mixcloud plejera koji stoji u malom prozoru koji se može spustiti. Zalijepi u pretragu Mixcloud link emisije, plejliste ili profila i otvori se
+- NTS Radio: emisije iz arhive londonskog radija u pretrazi (Sve, Setovi i miksevi) i u Otkrij (izbor NTS-a ili najnovije emisije jednog žanra), puštaju se preko SoundCloud ili Mixcloud plejera na kojem je snimak
 - SoundCloud linkovi: zalijepi link pjesme, seta ili izvođača u pretragu i svira preko zvaničnog SoundCloud plejera
+- Ništa se ne podešava: svi izvori muzike rade bez naloga i bez API ključa
 - Ikonica aplikacije: četiri varijante u Postavke → Izgled; izbor važi na svim uređajima
 - Tasteri za muziku na Mac-u i kontrolni centar; na zaključanom ekranu iPhonea i u CarPlay ekranu Now Playing: pjesma, omot, prethodna/sljedeća
-- Čuvanje legalno preuzimljivih pjesama (Internet Archive, Jamendo, Audius gdje je dozvoljeno) u biblioteku
+- Čuvanje legalno preuzimljivih pjesama (Internet Archive, Audius gdje je dozvoljeno) u biblioteku
 - Uvoz Spotify plejlisti preko Exportify CSV-a: pronalazi pjesme koje već imaš i pokazuje šta nedostaje
 - Verzija samo za telefon na <https://ajdinl.github.io/tunes/>: bez računara i servera, otvori link na telefonu i dodaj ga na početni ekran. Online izvori, omiljene, plejliste, historija i preuzimanja, sve se čuva na telefonu
 

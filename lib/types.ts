@@ -1,6 +1,6 @@
 // Shapes shared by the server modules and sent to the browser as JSON.
 
-export type Source = 'local' | 'audius' | 'archive' | 'radio' | 'jamendo' | 'hearthis' | 'mixcloud' | 'soundcloud';
+export type Source = 'local' | 'audius' | 'archive' | 'radio' | 'jamendo' | 'hearthis' | 'mixcloud' | 'nts' | 'soundcloud';
 
 // One playable item. Local files, online songs and radio stations all use this shape.
 export interface Track {
@@ -25,6 +25,9 @@ export interface Track {
   artistRef?: string | null;
   kind?: 'track' | 'set' | 'artist';
 }
+
+// A pasted Mixcloud link: one show, a playlist, or someone's shows.
+export interface MixcloudLink { kind: 'show' | 'playlist' | 'user'; name: string; tracks: Track[] }
 
 export interface EqSettings {
   enabled: boolean;

@@ -33,6 +33,14 @@ export const EQ_PRESETS: Record<string, number[]> = {
   'Quiet night': [-3, -2, 0, 1, 2, 2, 1, 0, -2, -4],
 };
 
+// SoundCloud and Mixcloud play only through their own embedded players, and so do NTS
+// shows, whose recordings NTS keeps on one of the two.
+export function widgetName(t: Track | null | undefined): 'soundcloud' | 'mixcloud' | null {
+  if (t?.source === 'soundcloud' || t?.source === 'mixcloud') return t.source;
+  if (t?.source !== 'nts') return null;
+  return t.stream?.startsWith('https://www.mixcloud.com/') ? 'mixcloud' : 'soundcloud';
+}
+
 export type Repeat = 'off' | 'all' | 'one';
 export interface Eq { enabled: boolean; preset: string; gains: number[] }
 export type Sleep = { mode: 'end' } | { mode: 'time'; until: number; minutes: number };
@@ -138,7 +146,7 @@ class Player extends EventTarget {
   // What SoundCloud reports as playing inside a set or artist page (title, artist, artwork).
   get scSound(): { title: string; artist: string; cover: string | null } | null {
     const s = this.el === this.sc ? this.sc.sound : null;
-    if (!s || this.track?.kind === 'track') return null;
+    if (!s || this.track?.source !== 'soundcloud' || this.track.kind === 'track') return null;
     return { title: s.title, artist: s.user?.username || '', cover: s.artwork_url ? s.artwork_url.replace('-large.', '-t500x500.') : null };
   }
 
@@ -320,7 +328,7 @@ class Player extends EventTarget {
       this.fx.load();
       this.offlineSrc = false;
       this.el = widget;
-      widget.load(t.link || t.stream || '', { autoplay, at });
+      widget.load(t.stream || '', { autoplay, at });
       this.updateMediaSession();
       this.emit('track', t);
       this.emit('state');
@@ -367,9 +375,9 @@ class Player extends EventTarget {
 
   play(): void { if (this.el.paused) this.toggle(); }
 
-  // SoundCloud and Mixcloud play only through their own embedded players.
   widgetFor(t: Track | null): WidgetEl | null {
-    return t?.source === 'soundcloud' ? this.sc : t?.source === 'mixcloud' ? this.mc : null;
+    const name = widgetName(t);
+    return name === 'soundcloud' ? this.sc : name === 'mixcloud' ? this.mc : null;
   }
   pause(): void { this.el.pause(); }
 
@@ -655,7 +663,7 @@ class Player extends EventTarget {
     if (widget) {
       this.el = widget;
       // Wait for the app to give the widget its dock.
-      queueMicrotask(() => widget.load(t.link || t.stream || '', { autoplay: false, at: time }));
+      queueMicrotask(() => widget.load(t.stream || '', { autoplay: false, at: time }));
     } else if (!t.live) { // radio isn't preloaded: toggle() starts it only on Play
       this.fx.src = media(t.stream);
       this.restoreCopy(t, time);
