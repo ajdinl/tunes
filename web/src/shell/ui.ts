@@ -24,7 +24,8 @@ export interface ShellState {
   sideMini: boolean;
   footCompact: boolean;
   deckCtrls: DeckCtrls;
-  scMin: boolean;
+  scMin: boolean; // the SoundCloud/Mixcloud player is folded to its bar (the default)
+  scTap: boolean; // it needs a tap to start, so it shows even when folded
   phone: boolean;
   install: boolean;
   share: Sharing | null; // what the Share dialog shows
@@ -40,11 +41,13 @@ export interface Sharing {
   left: number; // songs left out because others can't play them
 }
 
-const saved = (key: string): boolean => { try { return JSON.parse(localStorage.getItem(key) || 'false') === true; } catch { return false; } };
+const saved = (key: string, fallback = false): boolean => {
+  try { return JSON.parse(localStorage.getItem(key) ?? String(fallback)) === true; } catch { return fallback; }
+};
 
 let state: ShellState = {
   panel: null, lastPanel: 'queue', eq: false, now: false, nowSide: 'lyrics', nav: false,
-  sideMini: saved('tunes.sideMini'), footCompact: saved('tunes.footCompact'), deckCtrls: savedCtrls(), scMin: saved('tunes.scdockMin'), phone: false, install: false, share: null,
+  sideMini: saved('tunes.sideMini'), footCompact: saved('tunes.footCompact'), deckCtrls: savedCtrls(), scMin: saved('tunes.scdockFolded', true), scTap: false, phone: false, install: false, share: null,
 };
 const listeners = new Set<() => void>();
 
@@ -56,7 +59,7 @@ export const shell = {
     if ('sideMini' in patch) try { localStorage.setItem('tunes.sideMini', JSON.stringify(state.sideMini)); } catch { /* */ }
     if ('footCompact' in patch) try { localStorage.setItem('tunes.footCompact', JSON.stringify(state.footCompact)); } catch { /* */ }
     if ('deckCtrls' in patch) try { localStorage.setItem('tunes.deckCtrls', JSON.stringify(state.deckCtrls)); } catch { /* */ }
-    if ('scMin' in patch) try { localStorage.setItem('tunes.scdockMin', JSON.stringify(state.scMin)); } catch { /* */ }
+    if ('scMin' in patch) try { localStorage.setItem('tunes.scdockFolded', JSON.stringify(state.scMin)); } catch { /* */ }
     for (const l of listeners) l();
   },
   togglePanel(tab: 'queue' | 'lyrics' = state.lastPanel): void { shell.set({ panel: state.panel === tab ? null : tab }); },

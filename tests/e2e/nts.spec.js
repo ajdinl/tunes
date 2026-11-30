@@ -46,6 +46,31 @@ test('Discover: NTS Picks play through SoundCloud or Mixcloud, whichever holds t
   await expect(page.locator('#main .tr__title')).toHaveText(['Harbor Hour w/ Kaito']);
 });
 
+test('the player stays folded; it opens by itself when it needs a tap to start, and folds again once playing', async ({ page }) => {
+  await open(page, '/discover?source=nts');
+  await show(page, 'Harbor Hour w/ Kaito').locator('.tr__title').click();
+  await expect(page.locator('.scdock.scdock--soundcloud')).toHaveClass(/is-min/);
+  await expectPlaying(page);
+
+  // Like an iPhone: Play waits for a tap inside the player.
+  await page.evaluate(() => { window.__sc.blocked = true; });
+  await page.locator('.deck .dial').hover();
+  await page.locator('.deck .play').click();
+  await expectPlaying(page, false);
+  await page.locator('.deck .play').click();
+  await expect(page.locator('.scdock')).not.toHaveClass(/is-min/, { timeout: 8000 });
+  await expect(page.locator('.toast')).toContainText('Tap play in the SoundCloud player to start');
+  await page.evaluate(() => window.__sc.tap());
+  await expectPlaying(page);
+  await expect(page.locator('.scdock')).toHaveClass(/is-min/);
+
+  // Opened by hand, it stays open.
+  await page.getByRole('button', { name: 'Show the SoundCloud player' }).click();
+  await expect(page.locator('.scdock')).not.toHaveClass(/is-min/);
+  await page.reload();
+  await expect(page.locator('.scdock')).not.toHaveClass(/is-min/);
+});
+
 test('Search: NTS shows count as sets; NTS can be turned off like any source', async ({ page }) => {
   await open(page, '/search?q=harbor&type=sets');
   const section = page.locator('#main .sec', { has: page.locator('.sec__title', { hasText: 'NTS Radio: shows from the archive' }) });

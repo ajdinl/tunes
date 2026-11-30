@@ -3,6 +3,8 @@
 // (SC.Widget(iframe), bind, play, pause, seekTo, setVolume, getDuration, getCurrentSound,
 // getSounds, getCurrentSoundIndex, load) and records every call in window.__sc.calls.
 // window.__sc.nextSound() moves a set on to its next song, like the real widget does.
+// window.__sc.blocked = true acts like an iPhone: play() from the page does nothing until
+// window.__sc.tap(), a tap on the play button inside the player.
 (() => {
   const Events = { READY: 'ready', PLAY: 'play', PAUSE: 'pause', PLAY_PROGRESS: 'playProgress', FINISH: 'finish', ERROR: 'error' };
   const SETS = {
@@ -13,7 +15,7 @@
   };
   const soundsFor = (url) => (/\/sets\//.test(url) ? SETS.sets : [{ id: 7, title: 'Slow River', duration: 190000, user: { username: 'Nadia Vale' }, artwork_url: null }]);
 
-  const state = { calls: [], widgets: [] };
+  const state = { calls: [], widgets: [], blocked: false };
   window.__sc = state;
 
   function Widget(iframe) {
@@ -36,7 +38,7 @@
       unbind(ev) { delete handlers[ev]; },
       play() {
         log('play');
-        if (playing) return;
+        if (playing || state.blocked) return;
         playing = true;
         timer = setInterval(tick, 250);
         fire(Events.PLAY);
@@ -77,6 +79,7 @@
     };
     state.widgets.push(w);
     state.nextSound = () => state.widgets.at(-1).nextSound();
+    state.tap = () => { state.blocked = false; state.widgets.at(-1).play(); };
     // The real widget fires READY once the iframe has loaded.
     setTimeout(() => fire(Events.READY), 50);
     return w;

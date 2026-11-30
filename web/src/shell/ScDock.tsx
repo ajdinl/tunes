@@ -1,5 +1,7 @@
-// SoundCloud and Mixcloud (and NTS shows, kept on one of them) play in their own embedded players. The one in use stays on
-// screen (both services require that), and can be folded down to a small bar.
+// SoundCloud and Mixcloud (and NTS shows, kept on one of them) play in their own embedded players.
+// The one in use stays on screen (both services require that), folded down to a small bar unless
+// you open it. When a browser (an iPhone, mostly) only starts the music after a tap inside the
+// player, it opens by itself, and folds again once the music plays.
 import { useEffect, useRef } from 'react';
 
 import { Icon, IconButton } from '../components/Icon.tsx';
@@ -25,20 +27,28 @@ export function ScDock() {
   }, []);
   useEffect(() => {
     const blocked = () => {
-      shell.set({ scMin: false });
+      shell.set({ scTap: true });
       toast(tr('Tap play in the {name} player to start', { name: NAMES[widgetName(player.track) || ''] || '' }));
     };
+    const started = () => { if (shell.get().scTap && (!player.el.paused || !widgetName(player.track))) shell.set({ scTap: false }); };
     player.addEventListener('scblocked', blocked);
-    return () => player.removeEventListener('scblocked', blocked);
+    player.addEventListener('state', started);
+    player.addEventListener('track', started);
+    return () => {
+      player.removeEventListener('scblocked', blocked);
+      player.removeEventListener('state', started);
+      player.removeEventListener('track', started);
+    };
   }, []);
+  const folded = ui.scMin && !ui.scTap;
 
   return (
-    <section className={cx('scdock', 'scdock--' + source, ui.scMin && 'is-min')} hidden={!name} aria-label={name || undefined}>
+    <section className={cx('scdock', 'scdock--' + source, folded && 'is-min')} hidden={!name} aria-label={name || undefined}>
       <div className="scdock__bar">
         <span className="scdock__label"><Icon name="cloud" size={16} />{name}</span>
-        <IconButton icon={ui.scMin ? 'chevronUp' : 'chevronDown'} size={18}
-          label={ui.scMin ? tr('Show the {name} player', { name }) : tr('Fold the {name} player', { name })}
-          aria-expanded={!ui.scMin} onClick={() => shell.set({ scMin: !ui.scMin })} />
+        <IconButton icon={folded ? 'chevronUp' : 'chevronDown'} size={18}
+          label={folded ? tr('Show the {name} player', { name }) : tr('Fold the {name} player', { name })}
+          aria-expanded={!folded} onClick={() => shell.set({ scMin: !folded, scTap: false })} />
       </div>
       <div className="scdock__body" ref={scBody} hidden={source !== 'soundcloud'} />
       <div className="scdock__body" ref={mcBody} hidden={source !== 'mixcloud'} />
