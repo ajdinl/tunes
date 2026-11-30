@@ -3,8 +3,8 @@
 // (SC.Widget(iframe), bind, play, pause, seekTo, setVolume, getDuration, getCurrentSound,
 // getSounds, getCurrentSoundIndex, load) and records every call in window.__sc.calls.
 // window.__sc.nextSound() moves a set on to its next song, like the real widget does.
-// window.__sc.blocked = true acts like an iPhone: play() from the page does nothing until
-// window.__sc.tap(), a tap on the play button inside the player.
+// window.__sc.blocked = true (or window.__scBlocked before the widget loads) acts like an
+// iPhone: play() from the page does nothing until window.__sc.tap(), a tap inside the player.
 (() => {
   const Events = { READY: 'ready', PLAY: 'play', PAUSE: 'pause', PLAY_PROGRESS: 'playProgress', FINISH: 'finish', ERROR: 'error' };
   const SETS = {
@@ -15,7 +15,7 @@
   };
   const soundsFor = (url) => (/\/sets\//.test(url) ? SETS.sets : [{ id: 7, title: 'Slow River', duration: 190000, user: { username: 'Nadia Vale' }, artwork_url: null }]);
 
-  const state = { calls: [], widgets: [], blocked: false };
+  const state = { calls: [], widgets: [], blocked: Boolean(window.__scBlocked) };
   window.__sc = state;
 
   function Widget(iframe) {

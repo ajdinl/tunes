@@ -7,7 +7,7 @@ import { DataStore } from '../../../lib/data.ts';
 import type { PlaylistPatch, SettingsPatch } from '../../../lib/data.ts';
 import { httpError } from '../../../lib/types.ts';
 import type { Data, Track } from '../../../lib/types.ts';
-import { archive, audius, hearthis, jamendo, listenbrainz, lyrics, mixcloud, nts, radio, soundcloud } from '../../../lib/sources.ts';
+import { archive, audius, hearthis, lyrics, mixcloud, radio, soundcloud } from '../../../lib/sources.ts';
 import { idbGet, idbSet } from './idb.ts';
 
 const DATA_KEY = 'data';
@@ -69,35 +69,25 @@ route('GET', /^\/api\/state$/, () => store.publicState());
 route('GET', /^\/api\/library$/, () => ({ tracks: [], folders: [], scanning: false, lastScan: null }));
 route('POST', /^\/api\/library\/rescan$/, () => ({ tracks: 0 }));
 
-route('PUT', /^\/api\/settings$/, async (m, q, patch) => {
+route('PUT', /^\/api\/settings$/, (m, q, patch) => {
   store.updateSettings(patch as SettingsPatch);
-  const out: { ok: true; listenbrainz?: { valid: boolean; user?: string | null; error?: string } } = { ok: true };
-  if (typeof patch.listenbrainzToken === 'string' && patch.listenbrainzToken && patch.listenbrainzToken !== '••••') {
-    try {
-      const v = await listenbrainz.validate(s().listenbrainzToken);
-      out.listenbrainz = v;
-      if (!v.valid) { s().listenbrainzToken = ''; store.save(); }
-    } catch (e) { out.listenbrainz = { valid: false, error: (e as Error).message }; }
-  }
-  return { ...out, state: store.publicState() };
+  return { ok: true, state: store.publicState() };
 });
 
 route('GET', /^\/api\/search$/, async (m, q) => {
   const term = (q.get('q') || '').trim();
   if (!term) return {};
-  const wanted = (q.get('src') || 'audius,archive,radio,jamendo').split(',');
+  const wanted = (q.get('src') || 'audius,archive,radio').split(',');
   const many = q.get('type') === 'sets';
   const jobs: Record<string, () => Promise<unknown[]>> = {
     audius: () => audius.search(term, many ? 100 : 40),
     artists: () => audius.users(term),
     archive: () => archive.search(term),
     radio: () => radio.search({ q: term, limit: 30 }),
-    jamendo: () => jamendo.search(term, s().jamendoClientId, many ? 100 : 30),
     hearthis: () => hearthis.search(term, many ? 100 : 40),
     mixcloud: () => mixcloud.search(term, many ? 100 : 40),
-    nts: () => nts.search(term, many ? 60 : 40),
   };
-  const keys = wanted.filter((k) => jobs[k] && (k !== 'jamendo' || s().jamendoClientId));
+  const keys = wanted.filter((k) => jobs[k]);
   const results = await Promise.allSettled(keys.map((k) => jobs[k]()));
   const out: Record<string, { items: unknown[] } | { error: string }> = {};
   keys.forEach((k, i) => {
@@ -116,9 +106,7 @@ route('GET', /^\/api\/radio\/top$/, () => radio.top());
 route('GET', /^\/api\/radio\/nowplaying$/, () => ({ title: null })); // needs the server's stream proxy
 route('GET', /^\/api\/hearthis\/popular$/, (m, q) => hearthis.popular(q.get('genre') || ''));
 route('GET', /^\/api\/mixcloud\/popular$/, (m, q) => mixcloud.popular(q.get('tag') || ''));
-route('GET', /^\/api\/nts\/shows$/, (m, q) => nts.shows(q.get('genre') || ''));
 route('GET', /^\/api\/mixcloud\/resolve$/, (m, q) => mixcloud.resolve(mixcloud.find(q.get('u')) || q.get('u') || ''));
-route('GET', /^\/api\/jamendo\/popular$/, (m, q) => jamendo.popular(s().jamendoClientId, q.get('tag') || ''));
 route('GET', /^\/api\/soundcloud\/resolve$/, async (m, q) => ({ track: await soundcloud.resolve(soundcloud.find(q.get('u')) || q.get('u') || '') }));
 route('GET', /^\/api\/lyrics$/, (m, q) => lyrics({
   artist: q.get('artist'), title: q.get('title'), album: q.get('album'), duration: Number(q.get('duration')) || 0,
@@ -132,20 +120,7 @@ route('POST', /^\/api\/history$/, (m, q, b) => {
   const counted = store.addHistory(track, when);
   return { ok: true, counted, playCount: store.data.playCounts[String(track.id)] };
 });
-route('POST', /^\/api\/scrobble$/, (m, q, b) => {
-  const track = needTrack(b, 'Song is missing');
-  const when = Number(b.at) || Date.now();
-  const token = s().listenbrainzToken;
-  const submitted = Boolean(token) && !track.live && store.claimScrobble(track, when);
-  if (submitted) listenbrainz.submit(token, 'single', track, when).catch((e: Error) => console.warn(e.message));
-  return { ok: true, submitted };
-});
 route('DELETE', /^\/api\/history$/, () => { store.clearHistory(); return { ok: true }; });
-route('POST', /^\/api\/nowplaying$/, (m, q, b) => {
-  if (b.track && !b.track.live) listenbrainz.submit(s().listenbrainzToken, 'playing_now', b.track).catch((e: Error) => console.warn(e.message));
-  return { ok: true };
-});
-
 route('POST', /^\/api\/playlists$/, (m, q, b) => store.createPlaylist(b.name, Array.isArray(b.tracks) ? b.tracks : []));
 route('PUT', /^\/api\/playlists\/([\w-]+)$/, ([, id], q, b) => {
   const p = store.updatePlaylist(id, b as PlaylistPatch);

@@ -11,7 +11,7 @@ import { StationGrid } from '../components/StationGrid.tsx';
 import { artistTile, albumTile, audiusArtistTile, archiveTile } from './tiles.tsx';
 import type { AudiusArtist, ArchiveResult } from './tiles.tsx';
 import { tr } from '../lib/i18n.ts';
-import { KEYED_ON, SOURCES, byKind, cx } from '../lib/format.ts';
+import { SOURCES, byKind, cx } from '../lib/format.ts';
 import { player } from '../lib/player.ts';
 import { store, useStore, api } from '../lib/store.ts';
 import type { Track } from '../lib/store.ts';
@@ -22,8 +22,10 @@ import { findSoundCloudUrl } from '../lib/soundcloud.ts';
 import { findMixcloudUrl } from '../lib/mixcloud.ts';
 import { getLook, useLook } from '../lib/look.ts';
 
-// The online sources you picked are remembered while the app is open.
-let lastSources = ['audius', 'hearthis', 'mixcloud', 'nts', 'archive', 'radio', 'jamendo'];
+// Every online source is searched. Picking sources shows only those; the pick is
+// remembered while the app is open.
+const ONLINE = ['audius', 'hearthis', 'mixcloud', 'archive', 'radio'];
+let lastPicked: string[] = [];
 
 type Kind = 'all' | 'songs' | 'sets' | 'albums' | 'artists' | 'radio';
 const KINDS: ChipOption<Kind>[] = [
@@ -35,11 +37,10 @@ const KINDS: ChipOption<Kind>[] = [
   { value: 'radio', label: 'Radio stations' },
 ];
 // Which online sources each category needs.
-const JAMENDO = KEYED_ON ? ['jamendo'] : [];
 const KIND_SOURCES: Record<Kind, string[]> = {
-  all: ['audius', 'artists', 'hearthis', 'mixcloud', 'nts', 'archive', 'radio', ...JAMENDO],
-  songs: ['audius', 'hearthis', ...JAMENDO],
-  sets: ['audius', 'hearthis', 'mixcloud', 'nts', ...JAMENDO],
+  all: ['audius', 'artists', 'hearthis', 'mixcloud', 'archive', 'radio'],
+  songs: ['audius', 'hearthis'],
+  sets: ['audius', 'hearthis', 'mixcloud'],
   albums: ['archive'],
   artists: ['artists'],
   radio: ['radio'],
@@ -49,7 +50,7 @@ const HINTS = ['lofi', 'jazz', 'techno set', 'boiler room', 'Grateful Dead', 'am
 const TOUCH = matchMedia('(hover: none)').matches;
 
 interface Block { items?: unknown[]; error?: string }
-type BlockKey = 'artists' | 'audius' | 'hearthis' | 'mixcloud' | 'nts' | 'jamendo' | 'archive' | 'radio';
+type BlockKey = 'artists' | 'audius' | 'hearthis' | 'mixcloud' | 'archive' | 'radio';
 type SearchData = Partial<Record<BlockKey, Block>>;
 type Online =
   | { state: 'idle' }
@@ -77,14 +78,14 @@ export function Search({ route }: { route: Route }) {
   const [input, setInput] = useState(init.q);
   const [query, setQuery] = useState(init.q.trim());
   const [kind, setKind] = useState<Kind>(init.kind);
-  const [sources, setSources] = useState<string[]>(lastSources);
+  const [picked, setPicked] = useState<string[]>(lastPicked);
   const [online, setOnline] = useState<Online>({ state: 'idle' });
   const token = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useStore('library', 'favorites', 'settings');
   const look = useLook();
 
-  function run(raw: string, force = false, k: Kind = kind, srcs: string[] = sources): void {
+  function run(raw: string, force = false, k: Kind = kind, pick: string[] = picked): void {
     const q = raw.trim();
     const my = ++token.current;
     const qs = new URLSearchParams();
@@ -96,8 +97,13 @@ export function Search({ route }: { route: Route }) {
     clearTimeout(timer.current);
     if (!q || pastedLink(q)) { setOnline({ state: 'idle' }); return; }
     const hidden = getLook().hide;
-    const src = KIND_SOURCES[k].filter((x) => { const s = x === 'artists' ? 'audius' : x; return srcs.includes(s) && !hidden.includes(s); });
-    if (!src.length) { setOnline({ state: 'nosrc' }); return; }
+    const only = pick.filter((s) => !hidden.includes(s)); // nothing picked: every source
+    const src = KIND_SOURCES[k].filter((x) => {
+      const s = x === 'artists' ? 'audius' : x;
+      return !hidden.includes(s) && (!only.length || only.includes(s));
+    });
+    // A picked source without this category (Mixcloud has no songs) finds nothing.
+    if (!src.length) { setOnline(only.length ? { state: 'done', data: {} } : { state: 'nosrc' }); return; }
     setOnline({ state: 'idle' });
     timer.current = setTimeout(async () => {
       setOnline({ state: 'loading' });
@@ -124,9 +130,9 @@ export function Search({ route }: { route: Route }) {
   };
 
   const toggleSource = (s: string) => {
-    const next = sources.includes(s) ? sources.filter((x) => x !== s) : [...sources, s];
-    lastSources = next;
-    setSources(next);
+    const next = picked.includes(s) ? picked.filter((x) => x !== s) : [...picked, s];
+    lastPicked = next;
+    setPicked(next);
     run(input, true, kind, next);
   };
 
@@ -187,7 +193,7 @@ export function Search({ route }: { route: Route }) {
     );
   }
 
-  const onlineSrc = ['audius', 'hearthis', 'mixcloud', 'nts', 'archive', 'radio'].concat(KEYED_ON && store.settings.hasJamendo ? ['jamendo'] : []).filter((s) => !look.hide.includes(s));
+  const onlineSrc = ONLINE.filter((s) => !look.hide.includes(s));
   // Radio turned off in Settings → Music sources: no radio category either (your collection has no stations).
   const kinds = look.hide.includes('radio') ? KINDS.filter((x) => x.value !== 'radio') : KINDS;
 
@@ -205,10 +211,10 @@ export function Search({ route }: { route: Route }) {
         <Chips options={kinds} value={kind} onPick={(v) => run(input, true, v)} label={tr('Category')} />
       </div>
       {onlineSrc.length > 0 && <div className="searchsrc">
-        <span className="muted">{tr('Also search:')}</span>
+        <span className="muted">{tr('Only from:')}</span>
         <div className="chips" role="group" aria-label={tr('Online sources')}>
           {onlineSrc.map((s) => {
-            const on = sources.includes(s);
+            const on = picked.includes(s);
             return (
               <button key={s} type="button" className={cx('chip', on && 'is-on', 'chip--' + s)} aria-pressed={on} title={tr(SOURCES[s].about)}
                 onClick={() => toggleSource(s)}>{tr(SOURCES[s].name)}</button>
@@ -222,7 +228,7 @@ export function Search({ route }: { route: Route }) {
 }
 
 function OnlineResults({ online, q, kind, here, retry }: { online: Online; q: string; kind: Kind; here: string; retry: () => void }) {
-  if (online.state === 'nosrc') return <p className="empty">{tr('Turn on at least one source above to search online.')}</p>;
+  if (online.state === 'nosrc') return <p className="empty">{tr('All sources of this page are turned off. Turn them on in Settings → Music sources.')}</p>;
   if (online.state === 'loading') return <Loading text={tr('Searching online…')} />;
   if (online.state === 'error') return <ErrorBox msg={tr('Online search failed: ') + online.msg} retry={retry} />;
   if (online.state !== 'done') return null;
@@ -231,6 +237,7 @@ function OnlineResults({ online, q, kind, here, retry }: { online: Online; q: st
   const emptyText = kind === 'sets'
     ? tr('No sets for “{q}”. Try adding “set”, “mix” or a festival name.', { q })
     : tr('No results.');
+  if (!Object.keys(data).length) return <p className="empty">{tr('No results.')}</p>;
   function block<T>(key: BlockKey, title: string, render: (items: T[]) => ReactNode, filter?: (x: T) => boolean): ReactNode {
     const r = data[key];
     if (!r) return null;
@@ -247,8 +254,6 @@ function OnlineResults({ online, q, kind, here, retry }: { online: Online; q: st
       {block<Track>('audius', tracksTitle('Audius') || tr('Audius: independent artists'), (items) => <TrackList tracks={items} context={ctx('Audius')} />, byKind(kind))}
       {block<Track>('hearthis', tracksTitle('hearthis.at') || tr('hearthis.at: DJ mixes and electronic music'), (items) => <TrackList tracks={items} context={ctx('hearthis.at')} />, byKind(kind))}
       {block<Track>('mixcloud', tracksTitle('Mixcloud') || tr('Mixcloud: DJ sets and radio shows'), (items) => <TrackList tracks={items} context={ctx('Mixcloud')} />, byKind(kind))}
-      {block<Track>('nts', tr('NTS Radio: shows from the archive'), (items) => <TrackList tracks={items} context={ctx('NTS Radio')} />)}
-      {block<Track>('jamendo', tracksTitle('Jamendo') || tr('Jamendo: Creative Commons'), (items) => <TrackList tracks={items} context={ctx('Jamendo')} />, byKind(kind))}
       {block<ArchiveResult>('archive', tr('Internet Archive: concerts and releases'), (items) => <Grid items={items.map(archiveTile)} />)}
       {block<Track>('radio', tr('Radio stations'), (items) => <StationGrid list={items} />)}
     </>

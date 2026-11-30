@@ -14,8 +14,6 @@ export const defaults = (folders: string[] = []): Data => ({
   version: 1,
   settings: {
     folders,
-    listenbrainzToken: '',
-    jamendoClientId: '',
     eq: { enabled: false, preset: 'Flat', gains: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
     volume: 0.8,
     phone: { enabled: false, token: '' },
@@ -33,7 +31,7 @@ export const defaults = (folders: string[] = []): Data => ({
 // Accent colors offered in Settings → Appearance (besides 'cover' and a custom '#rrggbb').
 export const ACCENTS = ['amber', 'coral', 'pink', 'violet', 'blue', 'teal', 'green', 'lime'];
 // Online sources that can be turned off (they disappear from the menu, Search, Discover and Home).
-export const HIDEABLE_SOURCES = ['audius', 'hearthis', 'mixcloud', 'nts', 'archive', 'radio', 'jamendo'];
+export const HIDEABLE_SOURCES = ['audius', 'hearthis', 'mixcloud', 'archive', 'radio'];
 // Sections of the Home screen, in their default order.
 export const HOME_SECTIONS = ['recent', 'smart', 'stations', 'popular'];
 
@@ -60,8 +58,6 @@ const PREF_VALUES: Record<keyof Prefs, (v: string) => boolean> = {
 
 export interface SettingsPatch {
   folders?: unknown;
-  listenbrainzToken?: unknown;
-  jamendoClientId?: unknown;
   eq?: { enabled?: unknown; preset?: unknown; gains?: unknown[] } | null;
   volume?: unknown;
   icon?: unknown;
@@ -80,6 +76,12 @@ export class DataStore {
   // `raw` is saved data, possibly from an older version: missing fields get their defaults.
   constructor(raw: Partial<Data> | null = null, base: Data = defaults()) {
     this.data = raw ? { ...base, ...raw, settings: { ...base.settings, ...(raw.settings || {}) } } : base;
+    // Jamendo and ListenBrainz were removed (they needed a key): their saved keys go, and so
+    // does a hidden Jamendo.
+    const s = this.data.settings as Data['settings'] & { listenbrainzToken?: string; jamendoClientId?: string };
+    delete s.listenbrainzToken;
+    delete s.jamendoClientId;
+    if (s.prefs?.hide) s.prefs.hide = s.prefs.hide.split(',').filter((x) => x !== 'jamendo').join(',');
   }
 
   // Called after every change; the subclass decides how to keep the data.
@@ -89,7 +91,7 @@ export class DataStore {
   protected showFolder(f: string): string { return f; }
   protected storeFolder(f: string): string { return f; }
 
-  // State for the client: no secret tokens, only whether they exist.
+  // State for the client: no secrets (the phone key stays on the server).
   publicState(): PublicState {
     const { settings, ...rest } = this.data;
     return {
@@ -98,10 +100,6 @@ export class DataStore {
       settings: {
         ...settings,
         folders: settings.folders.map((f) => this.showFolder(f)),
-        listenbrainzToken: settings.listenbrainzToken ? '••••' : '',
-        hasListenbrainz: Boolean(settings.listenbrainzToken),
-        hasJamendo: Boolean(settings.jamendoClientId),
-        jamendoClientId: settings.jamendoClientId ? '••••' : '',
         phone: undefined,
         phoneOn: Boolean(settings.phone?.enabled),
       },
@@ -132,19 +130,6 @@ export class DataStore {
     this.data.playCounts[t.id] = (this.data.playCounts[t.id] || 0) + 1;
     this.data.lastPlayed[t.id] = at;
     this.save();
-    return true;
-  }
-
-  // ListenBrainz gets a listen once the song was really heard (half of it or 4 minutes, their
-  // rule). Returns false when the same song was sent less than its own length ago (a reload
-  // or continuing on another device, not a second listen). Kept in memory only.
-  private scrobbled = new Map<string, number>();
-  claimScrobble(track: Partial<Track>, at: number = Date.now()): boolean {
-    const id = String(track.id);
-    const last = this.scrobbled.get(id);
-    const gap = Math.max(Number(track.duration) || 0, 60) * 1000;
-    if (last !== undefined && Math.abs(at - last) < gap) return false;
-    this.scrobbled.set(id, at);
     return true;
   }
 
@@ -199,11 +184,6 @@ export class DataStore {
     const s = this.data.settings;
     if (Array.isArray(patch.folders)) {
       s.folders = patch.folders.map((f) => String(f).trim()).filter(Boolean).map((f) => this.storeFolder(f));
-    }
-    // An empty string clears the token; the masked value means "leave unchanged".
-    for (const key of ['listenbrainzToken', 'jamendoClientId'] as const) {
-      const v = patch[key];
-      if (typeof v === 'string' && v !== '••••') s[key] = v.trim();
     }
     if (patch.eq && typeof patch.eq === 'object') {
       s.eq = {

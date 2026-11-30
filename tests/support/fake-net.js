@@ -1,6 +1,6 @@
 // A fake internet for tests. It replaces global fetch() with canned answers from the
 // services Tunes talks to (Audius, Internet Archive, Radio Browser, LRCLIB, SoundCloud
-// oEmbed, ListenBrainz, Jamendo, hearthis.at, Mixcloud, NTS). Requests to localhost go through untouched; anything
+// oEmbed, hearthis.at, Mixcloud). Requests to localhost go through untouched; anything
 // else fails like a machine without a network, so no test depends on the real internet.
 //
 // In-process (unit tests):  import { installFakeNet } from './fake-net.js'; installFakeNet();
@@ -54,22 +54,6 @@ const MIXCLOUD_PAGES = {
   '/lena-moss/playlists/late-nights/': { key: '/lena-moss/playlists/late-nights/', name: 'Late Nights' },
   '/lena-moss/playlists/late-nights/cloudcasts/': { data: [MIXCLOUD_SHOW_2] },
 };
-
-// NTS: a search result recorded on SoundCloud, a collection entry (other field names) on
-// Mixcloud, and two that are dropped: no recording, and a recording somewhere else.
-export const NTS_SHOW = {
-  article_type: 'episode', title: 'Harbor Hour w/ Kaito', article: { path: '/shows/harbor-hour/episodes/harbor-hour-26th-november-2026' },
-  audio_sources: [{ url: 'https://soundcloud.com/nts-latest/harbor-hour-w-kaito?utm_medium=api&utm_source=id_1', source: 'soundcloud' }],
-  image: { medium_large: 'https://media.ntslive.example/800x800/harbor.jpg' }, local_date: '26 Nov 2026',
-  genres: [{ id: 'ambientnewage-ambient', name: 'Ambient ' }],
-};
-export const NTS_PICK = {
-  name: 'Coastline Selects', show_alias: 'coastline-selects', episode_alias: 'coastline-selects-2nd-may-2024', broadcast: '2024-05-02T13:00:00+00:00',
-  audio_sources: [{ url: 'https://www.mixcloud.com/NTSRadio/coastline-selects-2nd-may-2024/', source: 'mixcloud' }],
-  media: { picture_medium_large: 'https://media.ntslive.example/800x800/coast.jpg' }, genres: [{ id: 'genres-jazz-spiritualjazz', value: 'Spiritual Jazz' }],
-};
-const NTS_SILENT = { ...NTS_SHOW, title: 'No Recording', article: { path: '/shows/quiet/episodes/quiet-1' }, audio_sources: [] };
-const NTS_FOREIGN = { ...NTS_SHOW, title: 'Elsewhere', article: { path: '/shows/away/episodes/away-1' }, audio_sources: [{ url: 'https://evil.example/x', source: 'soundcloud' }] };
 
 export const ARCHIVE_DOC = { identifier: 'fen1999-06-12.sbd', title: 'The Fen Lights Live at the Mill', creator: 'The Fen Lights', year: '1999' };
 export const ARCHIVE_META = {
@@ -135,16 +119,11 @@ export function answer(url, init) {
 
   if (host === 'api-v2.hearthis.at' && (p === '/search/' || p === '/feed/')) return json([HEARTHIS_FREE, HEARTHIS_STREAM, { ...HEARTHIS_FREE, id: 'secret', private: '1' }]);
 
-  if (host === 'api.mixcloud.com' && (p === '/search/' || p === '/popular/' || /^\/discover\/[\w-]+\/popular\/$/.test(p))) {
+  if (host === 'api.mixcloud.com' && (p === '/search/' || /^\/discover\/[\w-]+\/popular\/$/.test(p))) {
     return json({ data: [MIXCLOUD_SHOW, MIXCLOUD_SHOW_2, MIXCLOUD_FOREIGN] });
   }
   if (host === 'api.mixcloud.com' && MIXCLOUD_PAGES[p]) return json(MIXCLOUD_PAGES[p]);
   if (host === 'api.mixcloud.com') return json({ error: { type: 'ResourceNotFoundException', message: 'User does not exist.' } }, 404);
-
-  if (host === 'www.nts.live') {
-    if (p === '/api/v2/search' || p === '/api/v2/search/episodes') return json({ metadata: { resultset: { count: 4 } }, results: [NTS_SHOW, NTS_SILENT, NTS_FOREIGN] });
-    if (p === '/api/v2/collections/nts-picks') return json({ results: [NTS_PICK, NTS_SHOW] });
-  }
 
   if (host === 'archive.org') {
     if (p.startsWith('/download/')) return new Response(new Uint8Array([0xff, 0xfb, 0x90, 0x64, 0, 0, 0, 0]), { status: 200, headers: { 'Content-Type': 'audio/mpeg' } });
@@ -172,19 +151,6 @@ export function answer(url, init) {
   if (host === 'on.soundcloud.com') {
     const to = SC_SHORT[p];
     return to ? new Response(null, { status: 302, headers: { Location: to } }) : new Response('Not found', { status: 404 });
-  }
-
-  if (host === 'api.listenbrainz.org') {
-    if (p === '/1/validate-token') {
-      const ok = (init?.headers?.Authorization || '') === 'Token good-token';
-      return json(ok ? { valid: true, user_name: 'tester' } : { valid: false });
-    }
-    if (p === '/1/submit-listens') return json({ status: 'ok' });
-  }
-
-  if (host === 'api.jamendo.com' && p === '/v3.0/tracks/') {
-    if (q.get('client_id') !== 'good-client') return json({ headers: { status: 'failed', error_message: 'Your credential is not authorized.' }, results: [] });
-    return json({ headers: { status: 'success' }, results: [{ id: '1886', name: 'Open Road', artist_name: 'Cielo', album_name: 'Maps', duration: 201, releasedate: '2020-02-02', album_image: 'https://img.jamendo.example/a.jpg', audio: 'https://prod-1.storage.jamendo.example/?trackid=1886', shareurl: 'https://www.jamendo.com/track/1886', audiodownload_allowed: true, audiodownload: 'https://prod-1.storage.jamendo.example/download/1886', musicinfo: { tags: { genres: ['pop'] } } }] });
   }
 
   return null;

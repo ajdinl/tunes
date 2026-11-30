@@ -93,7 +93,8 @@ export class MixcloudElement extends EventTarget {
     if (!this.url) return Promise.resolve();
     this.ended = false;
     if (this.readyState) void this.widget!.play();
-    // iPhone (and some browsers) only start embedded audio after a tap inside the player.
+    // iPhone (and some browsers) only start embedded audio after a tap inside the player:
+    // still silent a few seconds after the widget was asked to play means it waits for one.
     clearTimeout(this._blockTimer);
     this._blockTimer = setTimeout(() => { if (this.paused && this.url) this.fire('blocked'); }, 4000);
     return Promise.resolve();
@@ -146,7 +147,10 @@ export class MixcloudElement extends EventTarget {
   bind(w: McWidget): void {
     w.events.play.on(() => this.started(w));
     w.events.pause.on(() => { this.paused = true; this.fire('pause'); });
-    w.events.buffering.on(() => this.fire('waiting'));
+    w.events.buffering.on(() => {
+      clearTimeout(this._blockTimer); // loading the show, so it was allowed to play (a slow phone network)
+      this.fire('waiting');
+    });
     w.events.progress.on((position: number, duration: number) => {
       if (!this.readyState) return;
       this._time = Number(position) || 0;

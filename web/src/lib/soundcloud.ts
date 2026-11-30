@@ -91,12 +91,15 @@ export class SoundCloudElement extends EventTarget {
   play(): Promise<void> {
     if (!this.url) return Promise.resolve();
     this.ended = false;
-    if (this.readyState) this.widget!.play();
-    else this._autoplay = true;
-    // iPhone (and some browsers) only start embedded audio after a tap inside the player.
+    if (this.readyState) { this.widget!.play(); this.watchBlocked(); } else this._autoplay = true; // ready() plays it
+    return Promise.resolve();
+  }
+
+  // iPhone (and some browsers) only start embedded audio after a tap inside the player:
+  // still silent a few seconds after the widget was asked to play means it waits for one.
+  private watchBlocked(): void {
     clearTimeout(this._blockTimer);
     this._blockTimer = setTimeout(() => { if (this.paused && this.url) this.fire('blocked'); }, 4000);
-    return Promise.resolve();
   }
 
   pause(): void {
@@ -150,7 +153,7 @@ export class SoundCloudElement extends EventTarget {
       if (this._at) { w.seekTo(this._at * 1000); this._at = 0; }
     });
     this.refreshSound();
-    if (this._autoplay) w.play();
+    if (this._autoplay) { w.play(); this.watchBlocked(); }
   }
 
   bind(E: ScEvents): void {

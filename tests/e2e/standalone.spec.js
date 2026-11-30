@@ -66,7 +66,7 @@ test('opens from the link: English, the music sources, no computer parts', async
   await expect(phone.locator('.dial-opt')).toHaveCount(0); // phones always use Minimal
   await phone.locator('.settings-tabs [data-tab="music"]').tap();
   await expect(phone).toHaveURL(/\/tunes\/settings\?tab=music$/);
-  await expect(phone.locator('#main h2')).toHaveText(['Music sources', 'Home screen']); // no folders, Jamendo or Spotify here
+  await expect(phone.locator('#main h2')).toHaveText(['Music sources', 'Home screen']); // no folders or Spotify here
   await phone.locator('.settings-tabs [data-tab="more"]').tap();
   await expect(phone.locator('#main h2')).toHaveText(['Offline playback', 'Backup']);
   await phone.locator('#navToggle').tap();
@@ -209,7 +209,7 @@ test('Mixcloud shows: asked straight from the phone, played in Mixcloud\'s own p
   await ready(phone);
   const show = phone.locator('#main .tr', { hasText: 'River Sessions #12' });
   await expect(show).toBeVisible();
-  expect(phone.asked.some((u) => u.startsWith('https://api.mixcloud.com/popular/'))).toBe(true);
+  expect(phone.asked.some((u) => u.startsWith('https://api.mixcloud.com/discover/all/popular/'))).toBe(true);
   await show.locator('.tr__title').tap();
   await expect.poll(() => playing(phone)).toBe(true); // the page's CSP lets the widget in
   await expect(phone.locator('.scdock iframe')).toHaveAttribute('src', /^https:\/\/player-widget\.mixcloud\.com\/widget\/iframe\/\?feed=%2Fharbor-sessions%2Friver-sessions-12%2F/);
@@ -218,19 +218,7 @@ test('Mixcloud shows: asked straight from the phone, played in Mixcloud\'s own p
   await expect(phone.locator('.menu__item', { hasText: 'Download' })).toHaveCount(0);
 });
 
-test('NTS shows and pasted Mixcloud links: asked straight from the phone, played in the widget that holds them', async ({ phone }) => {
-  const widget = fs.readFileSync(new URL('../support/fake-mixcloud-widget.js', import.meta.url), 'utf8');
-  await phone.ctx.route('https://widget.mixcloud.com/media/js/widgetApi.js', (r) => r.fulfill({ contentType: 'text/javascript', body: widget }));
-  await phone.ctx.route('https://player-widget.mixcloud.com/widget/iframe/?**', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>widget</title>' }));
-  await phone.goto('discover?source=nts');
-  await ready(phone);
-  const pick = phone.locator('#main .tr', { hasText: 'Coastline Selects' });
-  await expect(pick).toBeVisible();
-  expect(phone.asked.some((u) => u.startsWith('https://www.nts.live/api/v2/collections/nts-picks'))).toBe(true);
-  await pick.locator('.tr__title').tap();
-  await expect.poll(() => playing(phone)).toBe(true);
-  await expect(phone.locator('.scdock iframe[title="Mixcloud"]')).toHaveAttribute('src', /feed=%2FNTSRadio%2Fcoastline-selects-2nd-may-2024%2F/);
-
+test('a pasted Mixcloud link is opened straight from the phone', async ({ phone }) => {
   await phone.goto('search?q=' + encodeURIComponent('https://www.mixcloud.com/lena-moss/playlists/late-nights/'));
   await expect(phone.locator('#main .sec__title')).toHaveText('Late Nights on Mixcloud');
   await expect(phone.locator('#main .tr__title')).toHaveText(['Late Night Mix']);

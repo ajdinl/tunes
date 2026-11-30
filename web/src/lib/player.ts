@@ -33,12 +33,9 @@ export const EQ_PRESETS: Record<string, number[]> = {
   'Quiet night': [-3, -2, 0, 1, 2, 2, 1, 0, -2, -4],
 };
 
-// SoundCloud and Mixcloud play only through their own embedded players, and so do NTS
-// shows, whose recordings NTS keeps on one of the two.
+// SoundCloud and Mixcloud play only through their own embedded players.
 export function widgetName(t: Track | null | undefined): 'soundcloud' | 'mixcloud' | null {
-  if (t?.source === 'soundcloud' || t?.source === 'mixcloud') return t.source;
-  if (t?.source !== 'nts') return null;
-  return t.stream?.startsWith('https://www.mixcloud.com/') ? 'mixcloud' : 'soundcloud';
+  return t?.source === 'soundcloud' || t?.source === 'mixcloud' ? t.source : null;
 }
 
 export type Repeat = 'off' | 'all' | 'one';
@@ -84,8 +81,6 @@ class Player extends EventTarget {
   stallTimer: ReturnType<typeof setTimeout> | 0 = 0;
   listened = 0;         // seconds really heard of the current track (seeking doesn't count)
   logged = false;       // in the history
-  scrobbled = false;    // sent to ListenBrainz
-  startedAt = 0;        // when the current track started playing
   lastT = 0;
   triedDirect = false;
   pendingSeek = 0;
@@ -309,7 +304,6 @@ class Player extends EventTarget {
     if (!t) return;
     this.listened = 0;
     this.logged = false;
-    this.scrobbled = false;
     this.lastT = 0;
     this.icyTitle = null;
     this.triedDirect = false;
@@ -350,7 +344,6 @@ class Player extends EventTarget {
       this.fx.pause();
       offline.get(t.id).then((url) => { if (seq === this.loadSeq) start(url || media(t.stream), Boolean(url)); });
     }
-    if (autoplay && !t.live) api('/api/nowplaying', { method: 'POST', body: { track: t } }).catch(() => {});
     this.updateMediaSession();
     this.emit('track', t);
     this.emit('state');
@@ -437,13 +430,7 @@ class Player extends EventTarget {
     // History: everything that really started playing (sound for a moment, not a failed load).
     if (track && !this.logged && this.listened > 0.5) {
       this.logged = true;
-      this.startedAt = Date.now() - this.listened * 1000;
-      store.logPlay(track, this.startedAt).catch(() => {});
-    }
-    // ListenBrainz has its own rule: half the song or 4 minutes (not radio).
-    if (track && this.logged && !this.scrobbled && !track.live) {
-      const dur = this.duration;
-      if (dur > 30 && this.listened >= Math.min(dur / 2, 240)) { this.scrobbled = true; store.scrobble(track, this.startedAt).catch(() => {}); }
+      store.logPlay(track, Date.now() - this.listened * 1000).catch(() => {}); // when it started
     }
     if (this.sleep?.mode === 'time' && Date.now() >= this.sleep.until) this.fadeOutAndStop();
     const now = Date.now();
@@ -671,7 +658,6 @@ class Player extends EventTarget {
     }
     this.listened = 0;
     this.logged = false;
-    this.scrobbled = false;
     this.lastT = 0;
     queueMicrotask(() => { this.updateMediaSession(); this.emit('track', t); this.emit('queue'); });
   }

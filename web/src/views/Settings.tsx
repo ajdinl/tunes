@@ -1,4 +1,4 @@
-// Settings: language, appearance, music sources, Home sections, folders, ListenBrainz and Jamendo (when KEYED_ON), Spotify import,
+// Settings: language, appearance, music sources, Home sections, folders, Spotify import,
 // offline playback, backup, keyboard shortcuts and phone access.
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, FormEvent } from 'react';
@@ -12,7 +12,7 @@ import { tr, setLang, LANGUAGES, useLang } from '../lib/i18n.ts';
 import type { LangCode } from '../lib/i18n.ts';
 import { DEVICE_STYLES, DIAL_PREF, setDialStyle, useDialStyle } from '../lib/dial.ts';
 import type { DialStyle } from '../lib/dial.ts';
-import { KEYED_ON, norm, songs, SOURCES, cx } from '../lib/format.ts';
+import { norm, songs, SOURCES, cx } from '../lib/format.ts';
 import { Cover } from '../components/common.tsx';
 import { usePlayer } from '../lib/player.ts';
 import { media } from '../lib/media.ts';
@@ -116,7 +116,6 @@ function MusicTab() {
   useEffect(() => { setFolders(store.folders.slice()); }, [store.folders]);
   const [newFolder, setNewFolder] = useState('');
   const [scanning, setScanning] = useState(false);
-  const [jmId, setJmId] = useState('');
   const [csv, setCsv] = useState<{ text: string; name: string; n: number } | null>(null);
 
   const removeFolder = async (i: number) => {
@@ -145,13 +144,6 @@ function MusicTab() {
       await store.reloadLibrary();
       toast(tr('Scanned: {n}', { n: songs(r.count) }));
     } finally { setScanning(false); }
-  };
-
-  const saveJamendo = async (e: FormEvent) => {
-    e.preventDefault();
-    await store.saveSettings({ jamendoClientId: jmId.trim() });
-    setJmId('');
-    toast(store.settings.hasJamendo ? tr('Jamendo turned on') : tr('Jamendo turned off'));
   };
 
   return (
@@ -183,17 +175,6 @@ function MusicTab() {
         </div>
       </Section>
 
-      {KEYED_ON && <Section title="Jamendo">
-        <div className="form">
-          <p className="muted">{tr('Creative Commons music. Get a free Client ID at ')}<a href="https://devportal.jamendo.com" {...ext}>devportal.jamendo.com</a>.</p>
-          <form className="row" onSubmit={saveJamendo}>
-            <input className="field" type="password" placeholder={store.settings.hasJamendo ? tr('Client ID saved') : 'Jamendo Client ID'} aria-label="Jamendo Client ID" autoComplete="off"
-              value={jmId} onChange={(e) => setJmId(e.target.value)} />
-            <button className="btn">{tr('Save')}</button>
-          </form>
-        </div>
-      </Section>}
-
       <Section title={tr('Import a playlist from Spotify')}>
         <div className="form">
           <p className="muted">
@@ -218,21 +199,6 @@ function MusicTab() {
 }
 
 function MoreTab() {
-  const [lbToken, setLbToken] = useState('');
-  // Kept as an English key so it follows a language switch.
-  const [lbStatus, setLbStatus] = useState<{ key: string; vars?: Record<string, string> }>(() => ({
-    key: store.settings.hasListenbrainz ? 'Connected: every song you finish is also logged on ListenBrainz.' : 'Not connected.',
-  }));
-
-  const saveLb = async (e: FormEvent) => {
-    e.preventDefault();
-    const r = await store.saveSettings({ listenbrainzToken: lbToken.trim() });
-    setLbToken('');
-    if (r.listenbrainz?.valid) { setLbStatus({ key: 'Connected as {user}.', vars: { user: r.listenbrainz.user || '' } }); toast(tr('ListenBrainz connected')); }
-    else if (r.listenbrainz) { setLbStatus({ key: 'The token wasn\'t accepted. Copy it again from the page below.' }); toast(tr('ListenBrainz rejected the token'), { error: true }); }
-    else { setLbStatus({ key: 'Not connected.' }); toast(tr('ListenBrainz disconnected')); }
-  };
-
   return (
     <>
       <Section title={tr('Offline playback')}><OfflineSettings /></Section>
@@ -245,20 +211,6 @@ function MoreTab() {
         </div>
       </Section>
 
-      {KEYED_ON && !STANDALONE && <>
-      <Section title={tr('History on ListenBrainz')}>
-        <div className="form">
-          <p className="muted">{tr('A free, open-source service: it keeps your full history, makes yearly reviews and weekly recommendations. It can also log what you play on Spotify, so you have one history for everything.')}</p>
-          <form className="row" onSubmit={saveLb}>
-            <input className="field" type="password" placeholder={store.settings.hasListenbrainz ? tr('Token saved') : tr('Paste token')} aria-label="ListenBrainz token" autoComplete="off"
-              value={lbToken} onChange={(e) => setLbToken(e.target.value)} />
-            <button className="btn">{tr('Save')}</button>
-          </form>
-          <p className="muted">{tr(lbStatus.key, lbStatus.vars)}</p>
-          <p className="muted">{tr('Find your token at ')}<a href="https://listenbrainz.org/settings/" {...ext}>listenbrainz.org/settings</a>{tr('. Saving an empty field disconnects it.')}</p>
-        </div>
-      </Section>
-      </>}
       {!STANDALONE && <Section title={tr('Listening on your phone')}>
         <div className="form">
           <p className="muted">{tr('Click “Listen on phone” in the left menu and scan the QR code with your phone camera. The phone must be on the same Wi-Fi network.')}</p>
@@ -514,7 +466,6 @@ function TextPickers() {
 }
 
 // ---- online sources you don't use: out of the menu, Search, Discover and Home
-const SHOWN_SOURCES = HIDEABLE_SOURCES.filter((s) => s !== 'jamendo' || (KEYED_ON && !STANDALONE)); // Jamendo needs a key
 
 function SourceSettings() {
   const look = useLook();
@@ -527,7 +478,7 @@ function SourceSettings() {
     <div className="form">
       <p className="muted">{tr('Sources you turn off disappear from the menu, Search, Discover and Home. Songs you saved from them keep playing.')}</p>
       <ul className="opt-list">
-        {SHOWN_SOURCES.map((s) => {
+        {HIDEABLE_SOURCES.map((s) => {
           const on = !look.hide.includes(s);
           const id = 'src-' + s;
           return (

@@ -73,7 +73,7 @@ describe('static files and safety', () => {
 describe('state and library', () => {
   it('returns public state without secrets', async () => {
     const { body } = await api.get('/api/state');
-    expect(body.settings).toMatchObject({ icon: 'bars', listenbrainzToken: '', hasListenbrainz: false, phoneOn: false });
+    expect(body.settings).toMatchObject({ icon: 'bars', phoneOn: false });
     expect(body.settings.phone).toBeUndefined();
     expect(body.settings.folders).toEqual([srv.music]);
     for (const k of ['favorites', 'playlists', 'history', 'playCounts', 'lastPlayed', 'radioStations']) expect(body).toHaveProperty(k);
@@ -135,10 +135,6 @@ describe('favorites, stations, history', () => {
     expect((await api.del('/api/history', {})).body).toEqual({ ok: true });
     expect((await api.get('/api/state')).body.history).toEqual([]);
   });
-
-  it('accepts now-playing reports', async () => {
-    expect((await api.post('/api/nowplaying', { track: byTitle('Low Tide') })).body).toEqual({ ok: true });
-  });
 });
 
 describe('playlists', () => {
@@ -185,7 +181,7 @@ describe('lyrics', () => {
 });
 
 describe('online sources (through the fake internet)', () => {
-  it('searches every source at once; Jamendo only with a client id', async () => {
+  it('searches every source at once; unknown ones (like the removed Jamendo) are ignored', async () => {
     const { body } = await api.get('/api/search?q=river&src=audius,artists,archive,radio,jamendo');
     expect(Object.keys(body).sort()).toEqual(['archive', 'artists', 'audius', 'radio']);
     expect(body.audius.items[0].title).toBe('Harbor Lights');
@@ -197,10 +193,6 @@ describe('online sources (through the fake internet)', () => {
     const hearthis = (await api.get('/api/search?q=afro&src=hearthis')).body.hearthis.items;
     expect(hearthis.map((t) => t.title)).toEqual(['Sunset Afro Set', 'Club Night Mix']);
     expect((await api.get('/api/hearthis/popular?genre=afrohouse')).body[0].source).toBe('hearthis');
-    // NTS: shows from the archive, in search and as picks or a genre's newest shows.
-    expect((await api.get('/api/search?q=harbor&src=nts')).body.nts.items.map((t) => t.title)).toEqual(['Harbor Hour w/ Kaito']);
-    expect((await api.get('/api/nts/shows')).body.map((t) => t.title)).toEqual(['Coastline Selects', 'Harbor Hour w/ Kaito']);
-    expect((await api.get('/api/nts/shows?genre=jazz')).body[0].source).toBe('nts');
   });
 
   it('opens a pasted Mixcloud link, also inside a share message', async () => {
@@ -220,7 +212,6 @@ describe('online sources (through the fake internet)', () => {
     expect((await api.get('/api/archive/item/' + ARCHIVE_DOC.identifier)).body.tracks).toHaveLength(2);
     expect((await api.get('/api/radio/top')).body).toHaveLength(1);
     expect((await api.get('/api/radio/search?q=coast')).body).toHaveLength(1);
-    expect((await api.get('/api/jamendo/popular')).body).toEqual([]);
   });
 
   it('reports a failing source as a JSON error with its status', async () => {
@@ -250,31 +241,6 @@ describe('online sources (through the fake internet)', () => {
     const r = await api.post('/api/download', { track: { id: 'audius:F0LLw', title: 'Tide Tables', download: 'https://api.audius.co/v1/tracks/F0LLw/download?app_name=Tunes' } });
     expect(r.status).toBe(403);
     expect(r.body.error).toBe('The artist allows downloading this song only to their followers on the source website');
-  });
-
-  it('validates a ListenBrainz token when it is saved', async () => {
-    const bad = (await api.put('/api/settings', { listenbrainzToken: 'bad' })).body;
-    expect(bad.listenbrainz).toEqual({ valid: false, user: null });
-    expect(bad.state.settings.hasListenbrainz).toBe(false);
-    const good = (await api.put('/api/settings', { listenbrainzToken: 'good-token' })).body;
-    expect(good.listenbrainz).toEqual({ valid: true, user: 'tester' });
-    expect(good.state.settings.listenbrainzToken).toBe('••••');
-    await api.put('/api/settings', { listenbrainzToken: '' });
-  });
-
-  it('sends a listen to ListenBrainz once, only when it is connected, never radio', async () => {
-    const t = byTitle('Low Tide');
-    const at = Date.now();
-    expect((await api.post('/api/scrobble', { track: t, at })).body).toEqual({ ok: true, submitted: false }); // not connected
-    await api.put('/api/settings', { listenbrainzToken: 'good-token' });
-    expect((await api.post('/api/scrobble', { track: t, at })).body).toEqual({ ok: true, submitted: true });
-    expect((await api.post('/api/scrobble', { track: t, at: at + 5000 })).body.submitted).toBe(false); // reload or handoff
-    expect((await api.post('/api/scrobble', { track: t, at: at + t.duration * 1000 })).body.submitted).toBe(true);
-    expect((await api.post('/api/scrobble', { track: { id: 'radio:x', title: 'FM', live: true }, at })).body.submitted).toBe(false);
-    expect((await api.post('/api/scrobble', { track: {} })).status).toBe(400);
-    // The history is separate: a scrobble adds nothing there.
-    expect((await api.get('/api/state')).body.history.filter((h) => h.track.id === t.id)).toHaveLength(0);
-    await api.put('/api/settings', { listenbrainzToken: '' });
   });
 });
 
@@ -320,8 +286,8 @@ describe('appearance choices (theme, language, player style, buttons)', () => {
 
   it('check the accent color, Now Playing background, hidden sources and Home sections', async () => {
     const put = async (prefs) => (await api.put('/api/settings', { prefs })).body.state.settings.prefs;
-    expect(await put({ accent: 'teal', nowBg: 'color', hide: 'radio,jamendo', home: 'popular,-recent' }))
-      .toEqual({ accent: 'teal', nowBg: 'color', hide: 'radio,jamendo', home: 'popular,-recent' });
+    expect(await put({ accent: 'teal', nowBg: 'color', hide: 'radio,mixcloud', home: 'popular,-recent' }))
+      .toEqual({ accent: 'teal', nowBg: 'color', hide: 'radio,mixcloud', home: 'popular,-recent' });
     expect((await put({ accent: '#1a2b3c', hide: '' }))).toMatchObject({ accent: '#1a2b3c', hide: '' });
     // Not a preset or a #rrggbb color, an unknown background, unknown or repeated names: ignored.
     for (const bad of [{ accent: 'red' }, { accent: '#ABCDEF' }, { accent: 'url(x)' }, { nowBg: 'video' },

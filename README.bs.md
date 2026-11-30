@@ -10,7 +10,6 @@ Lični muzički player bez pretplate. Na jednom mjestu spaja muziku sa računara
 | Radio Browser | Preko 40.000 internet radio stanica, sa nazivom pjesme koja ide uživo | – |
 | hearthis.at | DJ miksevi i elektronska muzika (offline kopije gdje izvođač dozvoljava preuzimanje) | – |
 | Mixcloud | DJ setovi i radio emisije, u Mixcloudovom plejeru (bez preuzimanja) | – |
-| NTS Radio | Arhiva NTS-a: radio emisije DJ-eva i muzičara iz cijelog svijeta, u SoundCloudovom ili Mixcloudovom plejeru | – |
 | SoundCloud | Pjesme, setovi i izvođači preko zalijepljenog linka, u SoundCloudovom plejeru | – |
 | LRCLIB | Tekstovi pjesama, često sinhronizovani sa muzikom | – |
 
@@ -49,9 +48,9 @@ Da izgleda kao prava aplikacija: klikni **Instaliraj aplikaciju** u lijevom meni
 - Prilagodi po svom ukusu: osam boja akcenta, bilo koja boja po izboru ili boja iz omota pjesme koja svira; „Sada svira” preko zamućenog omota, u bojama omota ili na običnoj pozadini; mali, normalni ili veliki tekst i prozračne ili kompaktne liste pjesama (posebno za svaki uređaj), uz pregled uživo u Postavkama. Postavke su podijeljene u tri taba: Izgled, Muzika te Reprodukcija i podaci
 - Podijeli pjesmu ili plejlistu: pošalji link bilo kome (WhatsApp, Poruke…; na računaru ga kopiraj ili pokaži QR kod). Otvara se u besplatnoj verziji za telefon, spremno za puštanje, čuvanje u omiljene ili dodavanje u plejlistu, bez računa i aplikacije; podijeljena plejlista se čuva jednim dodirom. Samo pjesme s interneta i stanice: fajlovi s tvog računara ostaju tvoji, a podijeljena plejlista ih izostavi (i kaže koliko)
 - Samo ono što koristiš: isključi izvore koji ti ne trebaju (nestanu iz menija, Pretrage, Otkrij i Početne) i izaberi koje sekcije Početna prikazuje i kojim redom
-- Pretraga kroz sve izvore odjednom, sa kategorijama: pjesme, setovi i miksevi, albumi i koncerti, izvođači, radio. Kad pređeš mišem preko izvora, piše šta on nudi. Na iPhoneu tastatura ima dugme Search, koje i skloni tastaturu
+- Pretraga kroz sve izvore odjednom, sa kategorijama: pjesme, setovi i miksevi, albumi i koncerti, izvođači, radio. Pretražuju se svi izvori; dodirni jedan ili više izvora da vidiš samo njihove rezultate. Kad pređeš mišem preko izvora, piše šta on nudi. Na iPhoneu tastatura ima dugme Search, koje i skloni tastaturu
 - Jedan klik ili dodir pušta pjesmu u svakoj listi; na pjesmi koja svira pauzira i nastavlja, a na telefonu ta pjesma uvijek pokazuje dugme za pauzu
-- Otkrij: popularna muzika sa Audius-a, DJ miksevi po žanru sa hearthis.at, popularni DJ setovi i radio emisije po žanru sa Mixclouda, izbor NTS Radija ili njegove najnovije emisije po žanru, koncerti sa Internet Archive-a
+- Otkrij: popularna muzika sa Audius-a, DJ miksevi po žanru sa hearthis.at, popularni DJ setovi i radio emisije po žanru sa Mixclouda (house, deep house, afro house, amapiano…), koncerti sa Internet Archive-a
 - Izdvojene radio stanice: ručno odabrane stanice bez reklama koje podržavaju slušaoci (Radio Paradise, NTS, FIP, KEXP, Radio Swiss Jazz) na vrhu stranice Radio, provjerene da sviraju i na računaru i na telefonu
 - Stranice izvođača sa Audius-a (sve njihove pjesme i setovi)
 - Izvođači, albumi, pjesme, omiljene
@@ -70,7 +69,6 @@ Da izgleda kao prava aplikacija: klikni **Instaliraj aplikaciju** u lijevom meni
 - Offline buffer: trenutna i sljedeće pjesme se skidaju na telefon, pa muzika svira i kad nestane interneta. Pjesme koje nisu puštane 3 dana brišu se same
 - Nastavak slušanja na drugom uređaju od iste sekunde (laptop → mobitel i obrnuto), sa blagim prelazom umjesto naglog prekida (sam iPhone staje odmah: iOS aplikacijama ne da mijenjati jačinu zvuka); muzika svira samo na jednom uređaju ili tabu
 - Mixcloud: DJ setovi i radio emisije u pretrazi (Sve, Setovi i miksevi) i u Otkrij, puštaju se preko zvaničnog Mixcloud plejera. SoundCloud i Mixcloud plejer stoje spušteni u tankoj traci; kad telefon traži dodir unutar plejera da muzika krene, plejer se sam otvori i ponovo spusti čim muzika zasvira. Zalijepi u pretragu Mixcloud link emisije, plejliste ili profila i otvori se
-- NTS Radio: emisije iz arhive londonskog radija u pretrazi (Sve, Setovi i miksevi) i u Otkrij (izbor NTS-a ili najnovije emisije jednog žanra), puštaju se preko SoundCloud ili Mixcloud plejera na kojem je snimak
 - SoundCloud linkovi: zalijepi link pjesme, seta ili izvođača u pretragu i svira preko zvaničnog SoundCloud plejera
 - Ništa se ne podešava: svi izvori muzike rade bez naloga i bez API ključa
 - Ikonica aplikacije: četiri varijante u Postavke → Izgled; izbor važi na svim uređajima

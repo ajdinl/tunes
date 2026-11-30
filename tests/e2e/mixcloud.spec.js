@@ -87,3 +87,24 @@ test('a pasted Mixcloud link opens a profile or a playlist; Play starts its show
   await expect(page.locator('#main .sec__title')).toHaveText('From Mixcloud');
   await expect(page.locator('#main')).toContainText("This Mixcloud link doesn't exist or is private");
 });
+
+test('Search looks in every source; a source chip narrows it to that source, a second click shows all again', async ({ page }) => {
+  await open(page, '/search?q=river');
+  const titles = page.locator('#main .online .sec__title');
+  await expect(titles.filter({ hasText: 'Audius' }).first()).toBeVisible();
+  await expect(titles.filter({ hasText: 'Mixcloud' })).toHaveCount(1);
+  await expect(page.locator('.searchsrc .chip--mixcloud')).toHaveAttribute('aria-pressed', 'false');
+
+  await page.locator('.searchsrc .chip--mixcloud').click();
+  await expect(page.locator('.searchsrc .chip--mixcloud')).toHaveAttribute('aria-pressed', 'true');
+  await expect(titles).toHaveText(['Mixcloud: DJ sets and radio shows']);
+  // Mixcloud has no songs: that category finds nothing.
+  await page.locator('#main .chip', { hasText: /^Songs$/ }).click();
+  await expect(page.locator('#main .online')).toContainText('No results.');
+
+  await page.locator('#main .chip', { hasText: /^All$/ }).click();
+  await page.locator('.searchsrc .chip--mixcloud').click();
+  await expect(page.locator('.searchsrc .chip--mixcloud')).toHaveAttribute('aria-pressed', 'false');
+  await expect(titles.filter({ hasText: 'Audius' }).first()).toBeVisible();
+  await expect(titles.filter({ hasText: 'Radio stations' })).toHaveCount(1);
+});

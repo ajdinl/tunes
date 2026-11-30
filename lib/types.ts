@@ -1,6 +1,6 @@
 // Shapes shared by the server modules and sent to the browser as JSON.
 
-export type Source = 'local' | 'audius' | 'archive' | 'radio' | 'jamendo' | 'hearthis' | 'mixcloud' | 'nts' | 'soundcloud';
+export type Source = 'local' | 'audius' | 'archive' | 'radio' | 'hearthis' | 'mixcloud' | 'soundcloud';
 
 // One playable item. Local files, online songs and radio stations all use this shape.
 export interface Track {
@@ -37,8 +37,6 @@ export interface EqSettings {
 
 export interface Settings {
   folders: string[];
-  listenbrainzToken: string;
-  jamendoClientId: string;
   eq: EqSettings;
   volume: number;
   phone: { enabled: boolean; token: string };
@@ -83,10 +81,8 @@ export interface Data {
   radioStations: Record<string, Track>;
 }
 
-// What GET /api/state sends: the data without secrets (tokens masked, no phone key).
+// What GET /api/state sends: the data without secrets (no phone key).
 export interface PublicSettings extends Omit<Settings, 'phone'> {
-  hasListenbrainz: boolean;
-  hasJamendo: boolean;
   phone: undefined;
   phoneOn: boolean;
 }

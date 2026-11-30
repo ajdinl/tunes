@@ -8,9 +8,8 @@ import type { Track } from './types.ts';
 // Where shared links open (the phone-only build on GitHub Pages).
 export const PUBLIC_APP = 'https://ajdinl.github.io/tunes/';
 
-// Files on the computer can't be reached by anyone else; a Jamendo address carries the
-// user's own client id.
-const SHAREABLE = ['audius', 'archive', 'hearthis', 'mixcloud', 'nts', 'radio', 'soundcloud'];
+// Files on the computer can't be reached by anyone else.
+const SHAREABLE = ['audius', 'archive', 'hearthis', 'mixcloud', 'radio', 'soundcloud'];
 const FIELDS = ['source', 'id', 'title', 'artist', 'album', 'duration', 'cover', 'stream', 'link', 'live', 'kind', 'year', 'artistRef'] as const;
 
 export const canShare = (t: Track | null | undefined): t is Track => Boolean(t && SHAREABLE.includes(String(t.source)) && t.stream && t.id);
@@ -64,7 +63,7 @@ async function pipe(bytes: Uint8Array, through: CompressionStream | Decompressio
   return out;
 }
 
-// The songs of a playlist that others can play (files on the computer and Jamendo are left out).
+// The songs of a playlist that others can play (files on the computer are left out).
 export const shareable = (tracks: Track[]): Track[] => tracks.filter((t) => canShare(t)).slice(0, MAX_TRACKS);
 
 export async function playlistLink(name: string, tracks: Track[], base = PUBLIC_APP): Promise<string | null> {
@@ -113,7 +112,6 @@ const STREAM_OK: Record<string, (s: string) => boolean> = {
   radio: (s) => Boolean(inner(s, '/api/stream/radio?')),
   soundcloud: (s) => host(url(s), 'soundcloud.com'),
   mixcloud: (s) => url(s)?.hostname === 'www.mixcloud.com',
-  nts: (s) => { const u = url(s); return u?.protocol === 'https:' && (u.hostname === 'soundcloud.com' || u.hostname === 'www.mixcloud.com'); },
 };
 
 const coverOk = (c: unknown): boolean => {

@@ -19,11 +19,10 @@ describe('share links', () => {
     expect(readShared('#' + hashOf(AUDIUS))).toEqual(AUDIUS);
   });
 
-  it('are offered for online songs and stations, not for files on the computer or Jamendo', () => {
+  it('are offered for online songs and stations, not for files on the computer', () => {
     expect(canShare(AUDIUS)).toBe(true);
     expect(canShare({ id: 'radio:x', source: 'radio', title: 'R', stream: '/api/stream/radio?sid=x&u=' + encodeURIComponent('http://ice.example/live'), live: true })).toBe(true);
     expect(canShare({ id: 'abc', source: 'local', title: 'Mine', stream: '/api/stream/local/abc' })).toBe(false);
-    expect(canShare({ id: 'jamendo:1', source: 'jamendo', title: 'J', stream: '/api/stream/url?u=' + encodeURIComponent('https://storage.jamendo.com/?client_id=secret') })).toBe(false);
     expect(shareLink({ id: 'abc', source: 'local', title: 'Mine', stream: '/x' })).toBeNull();
   });
 
@@ -32,8 +31,6 @@ describe('share links', () => {
       { id: 'ia:gd77/01.mp3', source: 'archive', title: 'A', stream: '/api/stream/url?u=' + encodeURIComponent('https://archive.org/download/gd77/01.mp3') },
       { id: 'hearthis:9', source: 'hearthis', title: 'H', stream: '/api/stream/url?u=' + encodeURIComponent('https://hearthis.at/dj/set/listen/') },
       { id: 'soundcloud:ab', source: 'soundcloud', title: 'S', stream: 'https://soundcloud.com/artist/song', link: 'https://soundcloud.com/artist/song' },
-      { id: 'nts:ab', source: 'nts', title: 'N', stream: 'https://soundcloud.com/nts-latest/show', link: 'https://www.nts.live/shows/a/episodes/b' },
-      { id: 'nts:cd', source: 'nts', title: 'N', stream: 'https://www.mixcloud.com/NTSRadio/show/' },
     ];
     for (const t of ok) expect(readShared(encode(t)), t.source).toMatchObject({ id: t.id, stream: t.stream });
     const bad = [
@@ -44,8 +41,6 @@ describe('share links', () => {
       { id: 'ia:x', source: 'archive', title: 'A', stream: '/api/stream/url?u=' + encodeURIComponent('https://evil.example/download/x.mp3') },
       { id: 'hearthis:1', source: 'hearthis', title: 'H', stream: '/api/stream/url?u=' + encodeURIComponent('https://hearthis.at.evil.example/x') },
       { id: 'soundcloud:1', source: 'soundcloud', title: 'S', stream: 'javascript:alert(1)' },
-      { id: 'nts:1', source: 'nts', title: 'N', stream: 'https://evil.example/nts' },
-      { id: 'nts:2', source: 'nts', title: 'N', stream: 'http://soundcloud.com/nts-latest/show' },
       { id: 'radio:1', source: 'radio', title: 'R', stream: '/api/stream/radio?u=' + encodeURIComponent('file:///etc/passwd') },
     ];
     for (const t of bad) expect(readShared(encode(t)), JSON.stringify(t)).toBeNull();

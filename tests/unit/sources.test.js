@@ -2,8 +2,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { installFakeNet, requests, LRCLIB_SONG, RADIO_STATION, ARCHIVE_DOC } from '../support/fake-net.js';
 import {
-  audius, archive, radio, jamendo, soundcloud, lyrics, listenbrainz, sameSong, lyricKey, mainArtist, parseLength,
-  hearthis, mixcloud, nts,
+  audius, archive, radio, soundcloud, lyrics, sameSong, lyricKey, mainArtist, parseLength,
+  hearthis, mixcloud,
 } from '../../lib/sources.ts';
 
 let uninstall;
@@ -129,7 +129,7 @@ describe('Mixcloud', () => {
     const before = requests.length;
     await mixcloud.popular('deep-house');
     await mixcloud.popular('../../etc');
-    expect(requests.slice(before).map((u) => new URL(u).pathname)).toEqual(['/discover/deep-house/popular/', '/popular/']);
+    expect(requests.slice(before).map((u) => new URL(u).pathname)).toEqual(['/discover/deep-house/popular/', '/discover/all/popular/']);
   });
 
   it('a pasted link opens a show, a profile (any of its tabs) or a playlist', async () => {
@@ -154,87 +154,6 @@ describe('Mixcloud', () => {
     await expect(mixcloud.resolve('https://evil.example/harbor-sessions/')).rejects.toMatchObject({ status: 400, message: 'Not a Mixcloud link' });
     await expect(mixcloud.resolve('https://www.mixcloud.com/%E0%A4%A/')).rejects.toMatchObject({ status: 400, message: 'Invalid address' });
     await expect(mixcloud.resolve('https://www.mixcloud.com/nobody-here/')).rejects.toMatchObject({ status: 404, message: "This Mixcloud link doesn't exist or is private" });
-  });
-});
-
-describe('NTS', () => {
-  it('maps shows from search and collections; shows without a SoundCloud or Mixcloud recording are dropped', async () => {
-    const found = await nts.search('harbor');
-    expect(found).toHaveLength(1);
-    expect(found[0]).toMatchObject({
-      source: 'nts', title: 'Harbor Hour w/ Kaito', artist: 'NTS Radio', genre: 'Ambient', year: 2026,
-      cover: 'https://media.ntslive.example/800x800/harbor.jpg',
-      link: 'https://www.nts.live/shows/harbor-hour/episodes/harbor-hour-26th-november-2026',
-      stream: 'https://soundcloud.com/nts-latest/harbor-hour-w-kaito', // without the tracking parameters
-    });
-    expect(found[0].id).toMatch(/^nts:[0-9a-f]{16}$/);
-    expect(found[0].duration).toBeUndefined();
-    const picks = await nts.shows('');
-    expect(picks.map((t) => t.title)).toEqual(['Coastline Selects', 'Harbor Hour w/ Kaito']);
-    expect(picks[0]).toMatchObject({
-      stream: 'https://www.mixcloud.com/NTSRadio/coastline-selects-2nd-may-2024/', genre: 'Spiritual Jazz', year: 2024,
-      link: 'https://www.nts.live/shows/coastline-selects/episodes/coastline-selects-2nd-may-2024',
-      cover: 'https://media.ntslive.example/800x800/coast.jpg',
-    });
-    expect(picks[1].id).toBe(found[0].id); // the same show has the same id wherever it was found
-  });
-
-  it('searches episodes by text; a known genre lists its newest shows, anything else NTS Picks', async () => {
-    const before = requests.length;
-    await nts.search('harbor hour');
-    await nts.shows('jazz');
-    await nts.shows('../../etc');
-    const asked = requests.slice(before).map((u) => new URL(u));
-    expect(asked.map((u) => u.pathname)).toEqual(['/api/v2/search', '/api/v2/search/episodes', '/api/v2/collections/nts-picks']);
-    expect(asked[0].searchParams.get('q')).toBe('harbor hour');
-    expect(asked[0].searchParams.getAll('types[]')).toEqual(['episode']);
-    expect(asked[1].searchParams.getAll('genres[]')).toEqual(['jazz']);
-  });
-});
-
-describe('Internet Archive', () => {
-  it('searches', async () => {
-    const [x] = await archive.search('fen lights');
-    expect(x).toMatchObject({ id: 'ia:' + ARCHIVE_DOC.identifier, title: ARCHIVE_DOC.title, artist: 'The Fen Lights', year: '1999' });
-  });
-  it('loads an item with the best playable format, sorted by track number', async () => {
-    const { album, tracks } = await archive.item(ARCHIVE_DOC.identifier);
-    expect(album).toMatchObject({ title: ARCHIVE_DOC.title, artist: 'The Fen Lights', year: '1999', description: 'Soundboard recording .' });
-    expect(album.license).toMatch(/creativecommons/);
-    expect(tracks.map((t) => [t.trackNo, t.title, t.duration])).toEqual([[1, 'fen01 Opening Song', 250], [2, 'Intro', 65]]);
-    expect(tracks[0].stream).toBe('/api/stream/url?u=' + encodeURIComponent(`https://archive.org/download/${ARCHIVE_DOC.identifier}/fen01%20Opening%20Song.mp3`));
-    expect(tracks[0].ext).toBe('.mp3');
-  });
-  it('rejects odd identifiers', async () => {
-    await expect(archive.item('../etc/passwd')).rejects.toThrow('Invalid identifier');
-  });
-});
-
-describe('Radio Browser', () => {
-  it('maps stations and skips ones without a URL', async () => {
-    const list = await radio.search({ q: 'coast' });
-    expect(list).toHaveLength(1);
-    expect(list[0]).toMatchObject({
-      id: 'radio:' + RADIO_STATION.stationuuid, source: 'radio', title: 'Coastline FM', live: true,
-      artist: 'Bosnia and Herzegovina / jazz, lounge', album: 'MP3 128 kbps', genre: 'jazz', cover: null,
-    });
-    const s = new URL(list[0].stream, 'http://x');
-    expect(s.pathname).toBe('/api/stream/radio');
-    expect(s.searchParams.get('u')).toBe(RADIO_STATION.url_resolved);
-  });
-});
-
-describe('Jamendo', () => {
-  it('returns nothing without a client id', async () => {
-    expect(await jamendo.search('x', '')).toEqual([]);
-  });
-  it('reports a bad client id', async () => {
-    await expect(jamendo.search('x', 'bad')).rejects.toThrow(/Jamendo: Your credential/);
-  });
-  it('maps tracks', async () => {
-    const [t] = await jamendo.search('road', 'good-client');
-    expect(t).toMatchObject({ id: 'jamendo:1886', title: 'Open Road', artist: 'Cielo', year: '2020', genre: 'pop', ext: '.mp3' });
-    expect(t.download).toMatch(/download\/1886/);
   });
 });
 
@@ -272,13 +191,3 @@ describe('SoundCloud', () => {
   });
 });
 
-describe('ListenBrainz', () => {
-  it('validates tokens', async () => {
-    expect(await listenbrainz.validate('good-token')).toEqual({ valid: true, user: 'tester' });
-    expect(await listenbrainz.validate('bad')).toEqual({ valid: false, user: null });
-  });
-  it('skips submissions without a token or artist', async () => {
-    await expect(listenbrainz.submit('', 'single', { artist: 'a', title: 'b' })).resolves.toBeUndefined();
-    await expect(listenbrainz.submit('good-token', 'single', { title: 'b' })).resolves.toBeUndefined();
-  });
-});

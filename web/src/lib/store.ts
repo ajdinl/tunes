@@ -2,7 +2,7 @@
 // The server is the source of truth; this keeps a copy and announces changes via events.
 import { useSyncExternalStore } from 'react';
 
-import { KEYED_ON, norm, shuffleArray } from './format.ts';
+import { norm, shuffleArray } from './format.ts';
 import { tr } from './i18n.ts';
 import { STANDALONE, asset } from './env.ts';
 import type { Playlist, PublicSettings, PublicState, Track, HistoryEntry } from '../../../lib/types.ts';
@@ -184,11 +184,6 @@ class Store extends EventTarget {
     this.emit('history');
   }
 
-  // Half of it (or 4 minutes) was heard: ListenBrainz gets the listen, if it is on and connected.
-  async scrobble(track: Track, at: number): Promise<void> {
-    if (!KEYED_ON || !this.settings.hasListenbrainz || track.live) return;
-    await api('/api/scrobble', { method: 'POST', body: { track, at } });
-  }
 
   async clearHistory(): Promise<void> {
     await api('/api/history', { method: 'DELETE', body: {} });
@@ -232,7 +227,7 @@ class Store extends EventTarget {
     this.emit('settings');
   }
 
-  async saveSettings(patch: Record<string, unknown>): Promise<{ ok: boolean; listenbrainz?: { valid: boolean; user?: string | null; error?: string }; state: PublicState }> {
+  async saveSettings(patch: Record<string, unknown>): Promise<{ ok: boolean; state: PublicState }> {
     const r = await api('/api/settings', { method: 'PUT', body: patch });
     this.applyState(r.state);
     this.emit('settings');
@@ -290,7 +285,7 @@ export const SMART = [
   { key: 'forgotten', name: 'Forgotten favorites', desc: 'Favorites not played in over a month' },
   { key: 'recent', name: 'Recently added', desc: 'Latest songs added to this computer' },
   { key: 'unplayed', name: 'Never played', desc: 'Songs on this computer you haven\'t played yet' },
-  { key: 'online', name: 'Discovered online', desc: 'Favorites from Audius, Archive and Jamendo' },
+  { key: 'online', name: 'Discovered online', desc: 'Favorites you found online' },
 ];
 
 const versions: Partial<Record<StoreEvent, number>> = {};

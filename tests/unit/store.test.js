@@ -67,20 +67,24 @@ describe('Store', () => {
     expect(Object.keys(again.data.favorites)).toEqual(['local:abc']);
   });
 
-  it('publicState masks tokens, hides the phone key and shows folders with ~', () => {
+  it('publicState hides the phone key and shows folders with ~', () => {
     const s = open();
     s.data.settings.folders = [path.join(os.homedir(), 'Music'), '/srv/music'];
-    s.data.settings.listenbrainzToken = 'secret-lb';
-    s.data.settings.jamendoClientId = 'secret-jam';
     s.data.settings.phone = { enabled: true, token: 'secret-phone' };
     const st = s.publicState();
     expect(st.settings.folders).toEqual(['~/Music', '/srv/music']);
-    expect(st.settings.listenbrainzToken).toBe('••••');
-    expect(st.settings.jamendoClientId).toBe('••••');
-    expect(st.settings.hasListenbrainz).toBe(true);
-    expect(st.settings.hasJamendo).toBe(true);
     expect(st.settings.phoneOn).toBe(true);
     expect(JSON.stringify(st)).not.toMatch(/secret/);
+  });
+
+  it('drops the keys of removed services (Jamendo, ListenBrainz) and a hidden Jamendo from saved data', () => {
+    const file = path.join(dir, 'old.json');
+    fs.writeFileSync(file, JSON.stringify({ version: 1, settings: { listenbrainzToken: 'secret-lb', jamendoClientId: 'secret-jam', prefs: { hide: 'radio,jamendo' } } }));
+    const s = open(file);
+    expect(s.data.settings).not.toHaveProperty('listenbrainzToken');
+    expect(s.data.settings).not.toHaveProperty('jamendoClientId');
+    expect(s.data.settings.prefs.hide).toBe('radio');
+    expect(JSON.stringify(s.publicState())).not.toMatch(/secret/);
   });
 
   it('publicState sends at most the last 1000 history entries', () => {
@@ -100,15 +104,6 @@ describe('Store', () => {
     const st = track({ id: 'radio:1', live: true });
     expect(s.toggleStation(st)).toBe(true);
     expect(s.toggleStation(st)).toBe(false);
-  });
-
-  it('claims a ListenBrainz listen once per song length', () => {
-    const s = open();
-    const t0 = 1_000_000;
-    expect(s.claimScrobble(track({ duration: 200 }), t0)).toBe(true);
-    expect(s.claimScrobble(track({ duration: 200 }), t0 + 199_000)).toBe(false);
-    expect(s.claimScrobble(track({ duration: 200 }), t0 + 200_000)).toBe(true);
-    expect(s.data.history).toHaveLength(0);
   });
 
   describe('addHistory', () => {
@@ -191,16 +186,6 @@ describe('Store', () => {
       const s = open();
       s.updateSettings({ folders: ['~/Music/Tunes', '  ', ' /srv/x '] });
       expect(s.data.settings.folders).toEqual([path.join(os.homedir(), 'Music/Tunes'), '/srv/x']);
-    });
-
-    it('treats the masked token as "unchanged" and an empty string as "clear"', () => {
-      const s = open();
-      s.updateSettings({ listenbrainzToken: ' tok ' });
-      expect(s.data.settings.listenbrainzToken).toBe('tok');
-      s.updateSettings({ listenbrainzToken: '••••' });
-      expect(s.data.settings.listenbrainzToken).toBe('tok');
-      s.updateSettings({ listenbrainzToken: '' });
-      expect(s.data.settings.listenbrainzToken).toBe('');
     });
 
     it('clamps EQ gains and volume', () => {

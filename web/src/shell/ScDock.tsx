@@ -1,4 +1,4 @@
-// SoundCloud and Mixcloud (and NTS shows, kept on one of them) play in their own embedded players.
+// SoundCloud and Mixcloud play in their own embedded players.
 // The one in use stays on screen (both services require that), folded down to a small bar unless
 // you open it. When a browser (an iPhone, mostly) only starts the music after a tap inside the
 // player, it opens by itself, and folds again once the music plays.

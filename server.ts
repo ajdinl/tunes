@@ -15,7 +15,7 @@ import QRCode from 'qrcode';
 import { Store, cleanTrack, ICONS, DEFAULT_ICON, tildify } from './lib/store.ts';
 import type { PlaylistPatch, SettingsPatch } from './lib/store.ts';
 import { Library, MIME, AUDIO_EXT } from './lib/library.ts';
-import { audius, archive, radio, jamendo, hearthis, mixcloud, nts, lyrics, listenbrainz, soundcloud } from './lib/sources.ts';
+import { audius, archive, radio, hearthis, mixcloud, lyrics, soundcloud } from './lib/sources.ts';
 import { proxyAudio, SAFE_HEADERS } from './lib/proxy.ts';
 import { assertPublicUrl } from './lib/netguard.ts';
 import { httpError } from './lib/types.ts';
@@ -141,7 +141,7 @@ function hostAllowed(req: Req): boolean {
 }
 
 const sanitize = (s: unknown, max = 80): string => String(s || '').replace(/[\/\\:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+/, '').slice(0, max) || 'Unknown';
-const DOWNLOAD_HOSTS = /(^|\.)(archive\.org|audius\.co|jamendo\.com|hearthis\.at|hearthis\.app)$/;
+const DOWNLOAD_HOSTS = /(^|\.)(archive\.org|audius\.co|hearthis\.at|hearthis\.app)$/;
 
 // Content Security Policy for the app's pages: scripts only from Tunes itself (plus the
 // inline theme script, by hash, and the SoundCloud widget), no plugins, no framing. Even if
@@ -258,7 +258,7 @@ route('GET', /^\/api\/events$/, (req, res) => {
 route('GET', /^\/api\/search$/, async (req, res, m, q) => {
   const term = (q.get('q') || '').trim();
   if (!term) return json(res, 200, {});
-  const wanted = (q.get('src') || 'audius,archive,radio,jamendo').split(',');
+  const wanted = (q.get('src') || 'audius,archive,radio').split(',');
   // Sets need more results, since long mixes are rarer than regular tracks.
   const many = q.get('type') === 'sets';
   const jobs: Record<string, () => Promise<unknown[]>> = {
@@ -266,12 +266,10 @@ route('GET', /^\/api\/search$/, async (req, res, m, q) => {
     artists: () => audius.users(term),
     archive: () => archive.search(term),
     radio: () => radio.search({ q: term, limit: 30 }),
-    jamendo: () => jamendo.search(term, store.data.settings.jamendoClientId, many ? 100 : 30),
     hearthis: () => hearthis.search(term, many ? 100 : 40),
     mixcloud: () => mixcloud.search(term, many ? 100 : 40),
-    nts: () => nts.search(term, many ? 60 : 40),
   };
-  const keys = wanted.filter((k) => jobs[k] && (k !== 'jamendo' || store.data.settings.jamendoClientId));
+  const keys = wanted.filter((k) => jobs[k]);
   const results = await Promise.allSettled(keys.map((k) => jobs[k]()));
   const out: Record<string, { items: unknown[] } | { error: string }> = {};
   keys.forEach((k, i) => {
@@ -299,10 +297,6 @@ route('GET', /^\/api\/hearthis\/popular$/, async (req, res, m, q) => json(res, 2
 
 route('GET', /^\/api\/mixcloud\/popular$/, async (req, res, m, q) => json(res, 200, await mixcloud.popular(q.get('tag') || '')));
 
-route('GET', /^\/api\/nts\/shows$/, async (req, res, m, q) => json(res, 200, await nts.shows(q.get('genre') || '')));
-
-route('GET', /^\/api\/jamendo\/popular$/, async (req, res, m, q) =>
-  json(res, 200, await jamendo.popular(store.data.settings.jamendoClientId, q.get('tag') || '')));
 
 // Lyrics: the file's own (embedded or a .lrc next to it) first, then LRCLIB with strict matching.
 route('GET', /^\/api\/lyrics$/, async (req, res, m, q) => {
@@ -336,26 +330,7 @@ route('POST', /^\/api\/history$/, async (req, res) => {
   json(res, 200, { ok: true, counted, playCount: store.data.playCounts[track.id] });
 });
 
-// Sent once half of the song (or 4 minutes) was heard; `at` is when it started.
-route('POST', /^\/api\/scrobble$/, async (req, res) => {
-  const { track, at } = await body<{ track?: Partial<Track>; at?: unknown }>(req);
-  if (!track?.id) return json(res, 400, { error: 'Song is missing' });
-  const when = Number(at) || Date.now();
-  const token = store.data.settings.listenbrainzToken;
-  const submitted = Boolean(token) && !track.live && store.claimScrobble(track, when);
-  json(res, 200, { ok: true, submitted });
-  if (submitted) listenbrainz.submit(token, 'single', track, when).catch((e: Error) => console.warn(e.message));
-});
-
 route('DELETE', /^\/api\/history$/, (req, res) => { store.clearHistory(); json(res, 200, { ok: true }); });
-
-route('POST', /^\/api\/nowplaying$/, async (req, res) => {
-  const { track } = await body<{ track?: Partial<Track> }>(req);
-  json(res, 200, { ok: true });
-  if (track && !track.live) {
-    listenbrainz.submit(store.data.settings.listenbrainzToken, 'playing_now', track).catch((e: Error) => console.warn(e.message));
-  }
-});
 
 route('POST', /^\/api\/playlists$/, async (req, res) => {
   const { name, tracks } = await body<{ name?: unknown; tracks?: unknown }>(req);
@@ -396,20 +371,12 @@ route('PUT', /^\/api\/settings$/, async (req, res) => {
   store.updateSettings(patch);
   if (store.data.settings.icon !== oldIcon) broadcast('icon', { icon: iconName() });
   if (JSON.stringify(store.data.settings.prefs) !== oldPrefs) broadcast('prefs', store.data.settings.prefs);
-  const out: { ok: true; listenbrainz?: { valid: boolean; user?: string | null; error?: string } } = { ok: true };
-  if (typeof patch.listenbrainzToken === 'string' && patch.listenbrainzToken && patch.listenbrainzToken !== '••••') {
-    try {
-      const v = await listenbrainz.validate(store.data.settings.listenbrainzToken);
-      out.listenbrainz = v;
-      if (!v.valid) { store.data.settings.listenbrainzToken = ''; store.save(); }
-    } catch (e) { out.listenbrainz = { valid: false, error: (e as Error).message }; }
-  }
   if (JSON.stringify(store.data.settings.folders) !== oldFolders) {
     for (const f of store.data.settings.folders) { try { fs.mkdirSync(f, { recursive: true }); } catch { /* no permission */ } }
     library.watch();
     library.scan().catch(console.error);
   }
-  json(res, 200, { ...out, state: store.publicState() });
+  json(res, 200, { ok: true, state: store.publicState() });
 });
 
 // Saves a track from a legal source (where the license allows it) to the local library.

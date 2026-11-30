@@ -261,50 +261,6 @@ export const radio = {
   },
 };
 
-// ---------------------------------------------------------------- Jamendo
-// Creative Commons music. Requires a free client_id from devportal.jamendo.com.
-interface JamendoTrackRaw {
-  id: string; name: string; artist_name: string; album_name?: string; duration?: number; releasedate?: string;
-  album_image?: string; image?: string; audio: string; shareurl?: string; audiodownload_allowed?: boolean; audiodownload?: string;
-  musicinfo?: { tags?: { genres?: string[] } };
-}
-interface JamendoReply { headers?: { status?: string; error_message?: string }; results?: JamendoTrackRaw[] }
-
-function jamendoTrack(t: JamendoTrackRaw): Track {
-  return {
-    id: 'jamendo:' + t.id,
-    source: 'jamendo',
-    title: t.name,
-    artist: t.artist_name,
-    album: t.album_name || null,
-    duration: t.duration || 0,
-    year: t.releasedate ? String(t.releasedate).slice(0, 4) : null,
-    genre: t.musicinfo?.tags?.genres?.[0] || null,
-    cover: t.album_image || t.image || null,
-    stream: proxied(t.audio),
-    link: t.shareurl || null,
-    download: t.audiodownload_allowed ? t.audiodownload : null,
-    ext: '.mp3',
-  };
-}
-
-function jamendoTracks(d: JamendoReply): Track[] {
-  if (d.headers?.status === 'failed') throw new Error('Jamendo: ' + d.headers.error_message);
-  return (d.results || []).map(jamendoTrack);
-}
-
-export const jamendo = {
-  async search(q: string, clientId: string, limit = 30): Promise<Track[]> {
-    if (!clientId) return [];
-    return jamendoTracks(await getJSON<JamendoReply>(`https://api.jamendo.com/v3.0/tracks/?client_id=${enc(clientId)}&format=json&limit=${limit}&search=${enc(q)}&audioformat=mp32&include=musicinfo`));
-  },
-  async popular(clientId: string, tag = ''): Promise<Track[]> {
-    if (!clientId) return [];
-    const t = tag ? `&tags=${enc(tag)}` : '';
-    return jamendoTracks(await getJSON<JamendoReply>(`https://api.jamendo.com/v3.0/tracks/?client_id=${enc(clientId)}&format=json&limit=40&order=popularity_week&audioformat=mp32&include=musicinfo${t}`));
-  },
-};
-
 // ---------------------------------------------------------------- hearthis.at
 // DJ mixes and electronic music, uploaded by DJs and producers themselves. No key needed;
 // streams are plain MP3 with CORS, so they work through the proxy and straight from the
@@ -402,13 +358,14 @@ async function mixcloudGet<T>(path: string): Promise<T> {
 }
 
 export const mixcloud = {
-  // Mixcloud's own genre tags (/discover/<tag>/popular/); '' is the overall popular list.
-  TAGS: ['house', 'deep-house', 'afro-house', 'techno', 'drum-and-bass', 'hip-hop', 'soul', 'jazz', 'ambient'],
+  // Mixcloud's own genre tags (/discover/<tag>/popular/); '' is the overall popular list
+  // (/popular/ became someone's profile, so 'all' is asked for).
+  TAGS: ['house', 'deep-house', 'afro-house', 'amapiano', 'techno', 'drum-and-bass', 'hip-hop', 'soul', 'jazz', 'ambient'],
   async search(q: string, count = 40): Promise<Track[]> {
     return mixcloudList(await getJSON(`${MIXCLOUD}/search/?q=${enc(q)}&type=cloudcast&limit=${count}`));
   },
   async popular(tag = '', count = 40): Promise<Track[]> {
-    const path = this.TAGS.includes(tag) ? `/discover/${tag}/popular/` : '/popular/';
+    const path = `/discover/${this.TAGS.includes(tag) ? tag : 'all'}/popular/`;
     return mixcloudList(await getJSON(`${MIXCLOUD}${path}?limit=${count}`));
   },
 
@@ -448,76 +405,6 @@ export const mixcloud = {
     const show = await mixcloudShow(await mixcloudGet<MixcloudShowRaw>(path));
     if (!show) throw httpError("This Mixcloud link doesn't exist or is private", 404);
     return { kind: 'show', name: show.title, tracks: [show] };
-  },
-};
-
-// ---------------------------------------------------------------- NTS Radio
-// The archive of NTS, a radio station from London: one- and two-hour shows by DJs and
-// musicians from around the world. Search and lists need no key (CORS allowed). NTS keeps
-// the recordings on SoundCloud (a few on Mixcloud), so they play through those embedded
-// players and are never downloaded. NTS doesn't say how long a show is.
-const NTS = 'https://www.nts.live/api/v2';
-
-interface NtsEpisodeRaw {
-  // Search results and collections name the same things differently.
-  title?: string; name?: string; article?: { path?: string }; show_alias?: string; episode_alias?: string;
-  audio_sources?: { url?: string; source?: string }[] | null;
-  image?: Record<string, string>; media?: Record<string, string>;
-  genres?: { name?: string; value?: string }[];
-  local_date?: string; broadcast?: string;
-}
-
-// The recording's address on SoundCloud or Mixcloud, without tracking parameters.
-function ntsAudio(list: NtsEpisodeRaw['audio_sources']): string | null {
-  for (const a of list || []) {
-    const raw = webUrl(a?.url);
-    if (!raw) continue;
-    try {
-      const u = new URL(raw);
-      if (u.protocol === 'https:' && (u.hostname === 'soundcloud.com' || u.hostname === 'www.mixcloud.com')) return u.origin + u.pathname;
-    } catch { /* not an address */ }
-  }
-  return null;
-}
-
-async function ntsEpisode(e: NtsEpisodeRaw | null | undefined): Promise<Track | null> {
-  if (!e) return null;
-  const path = e.article?.path || (e.show_alias && e.episode_alias ? `/shows/${e.show_alias}/episodes/${e.episode_alias}` : '');
-  const title = (e.title || e.name || '').trim();
-  const stream = ntsAudio(e.audio_sources);
-  if (!title || !stream || !/^\/shows\/[\w-]+\/episodes\/[\w-]+$/.test(path)) return null;
-  const year = Number(/\b(?:19|20)\d\d\b/.exec(e.broadcast || e.local_date || '')?.[0]);
-  const img = e.image || e.media || {};
-  const genre = e.genres?.[0];
-  return {
-    id: 'nts:' + (await sha1(path)).slice(0, 16),
-    source: 'nts',
-    title,
-    artist: 'NTS Radio',
-    genre: (genre?.name || genre?.value || '').trim() || null,
-    year: Number.isFinite(year) ? year : null,
-    cover: webUrl(img.medium_large || img.picture_medium_large || img.background_medium_large || img.large),
-    link: 'https://www.nts.live' + path,
-    stream, // played by the SoundCloud or Mixcloud widget, never downloaded
-  };
-}
-
-async function ntsList(d: { results?: unknown } | null): Promise<Track[]> {
-  const list = Array.isArray(d?.results) ? (d.results as NtsEpisodeRaw[]) : [];
-  return (await Promise.all(list.map(ntsEpisode))).filter((t): t is Track => t !== null);
-}
-
-export const nts = {
-  // NTS's main genres (/api/v2/genres); '' is NTS Picks, the station's own selection.
-  GENRES: ['housetechno', 'ambientnewage', 'jazz', 'soulrhythm', 'hiphoprandb', 'electronicadowntempo', 'discoboogie', 'latinbrazil', 'africanmiddleeast', 'caribbean'],
-  async search(q: string, count = 40): Promise<Track[]> {
-    return ntsList(await getJSON(`${NTS}/search?q=${enc(q)}&version=2&offset=0&limit=${Math.min(count, 60)}&types%5B%5D=episode`));
-  },
-  // The newest shows of a genre, or NTS Picks.
-  async shows(genre = ''): Promise<Track[]> {
-    return ntsList(await getJSON(this.GENRES.includes(genre)
-      ? `${NTS}/search/episodes?offset=0&limit=40&genres%5B%5D=${genre}`
-      : `${NTS}/collections/nts-picks`));
   },
 };
 
@@ -651,36 +538,3 @@ export async function lyrics({ artist, title, album, duration = 0 }: { artist?: 
   lyricsCache.set(key, out);
   return out;
 }
-
-// ---------------------------------------------------------------- ListenBrainz
-// Open listening history and recommendations (MetaBrainz Foundation).
-export const listenbrainz = {
-  async validate(token: string): Promise<{ valid: boolean; user: string | null }> {
-    const d = await getJSON<{ valid?: boolean; user_name?: string }>('https://api.listenbrainz.org/1/validate-token', { headers: { Authorization: 'Token ' + token } });
-    return { valid: Boolean(d.valid), user: d.user_name || null };
-  },
-  async submit(token: string, type: 'single' | 'playing_now', track: Partial<Track> | null | undefined, listenedAt?: number): Promise<void> {
-    if (!token || !track?.artist || !track?.title) return;
-    const info: Record<string, unknown> = {
-      media_player: 'Tunes',
-      submission_client: 'Tunes',
-      submission_client_version: '1.0',
-    };
-    if (track.duration) info.duration_ms = Math.round(track.duration * 1000);
-    if (track.link) info.origin_url = track.link;
-    if (track.source && track.source !== 'local') {
-      info.music_service_name = ({ audius: 'Audius', archive: 'Internet Archive', jamendo: 'Jamendo', hearthis: 'hearthis.at', mixcloud: 'Mixcloud', soundcloud: 'SoundCloud', radio: 'Internet radio' } as Record<string, string>)[track.source];
-    }
-    const meta: Record<string, unknown> = { artist_name: track.artist, track_name: track.title, additional_info: info };
-    if (track.album) meta.release_name = track.album;
-    const listen: Record<string, unknown> = { track_metadata: meta };
-    if (type === 'single') listen.listened_at = Math.floor((listenedAt || Date.now()) / 1000);
-    const res = await fetch('https://api.listenbrainz.org/1/submit-listens', {
-      method: 'POST',
-      headers: { Authorization: 'Token ' + token, 'Content-Type': 'application/json', ...UA_HEADER },
-      body: JSON.stringify({ listen_type: type, payload: [listen] }),
-      signal: AbortSignal.timeout(10000),
-    });
-    if (!res.ok) throw new Error('ListenBrainz: ' + res.status + ' ' + (await res.text()).slice(0, 200));
-  },
-};

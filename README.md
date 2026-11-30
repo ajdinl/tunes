@@ -26,16 +26,15 @@ Self-hosted players like Navidrome or Jellyfin are great for your own files, but
 | [Radio Browser](https://www.radio-browser.info) | 40,000+ internet radio stations, with the song playing live | – |
 | [hearthis.at](https://hearthis.at) | DJ mixes and electronic music (offline copies where the artist allows downloads) | – |
 | [Mixcloud](https://www.mixcloud.com) | DJ sets and radio shows, through Mixcloud's own player (no downloads) | – |
-| [NTS Radio](https://www.nts.live) | The archive of NTS: radio shows by DJs and musicians from around the world, through SoundCloud's or Mixcloud's player | – |
 | [SoundCloud](https://soundcloud.com) | Songs, sets and artists from a pasted link, through SoundCloud's own player | – |
 | [LRCLIB](https://lrclib.net) | Lyrics, often synced to the music | – |
 
 ## Features
 
-- **One search across every source**, with categories: songs, sets & mixes, albums & concerts, artists, radio stations. Hover a source to see what it offers. On the iPhone the keyboard has a Search key that also tucks the keyboard away
+- **One search across every source**, with categories: songs, sets & mixes, albums & concerts, artists, radio stations. Every source is searched; tap one or more sources to see only their results. Hover a source to see what it offers. On the iPhone the keyboard has a Search key that also tucks the keyboard away
 - **One click or tap plays a song** in any list; on the song that is playing it pauses and resumes, and on phones that song always shows its pause button
 - **Sets & mixes detection:** recordings of 20+ minutes and titles like "DJ set", "mixtape" or "Boiler Room" are recognized automatically
-- **Discover:** popular and trending music from Audius, DJ mixes by genre from hearthis.at, popular DJ sets and radio shows by genre from Mixcloud, NTS Radio's picks or its newest shows by genre, concerts from the Internet Archive
+- **Discover:** popular and trending music from Audius, DJ mixes by genre from hearthis.at, popular DJ sets and radio shows by genre from Mixcloud (house, deep house, afro house, amapiano…), concerts from the Internet Archive
 - **Featured radio stations:** hand-picked listener-supported stations without ads (Radio Paradise, NTS, FIP, KEXP, Radio Swiss Jazz) at the top of the Radio page, checked to play on the computer and on the phone
 - **Library by artists and albums**, built from tags (or the folder structure when tags are missing). New files appear on their own. Audius artist pages with all their songs and sets
 - **Playlists** that mix local and online songs, drag-and-drop reordering, M3U export
@@ -54,7 +53,6 @@ Self-hosted players like Navidrome or Jellyfin are great for your own files, but
 - **Away from home through [Tailscale](https://tailscale.com):** a second QR code that works anywhere your phone has internet
 - **Continue on another device:** start a set on your laptop, tap *Continue here* on your phone and it picks up at the same second while the laptop pauses, with a short crossfade instead of a hard cut (the iPhone itself stops at once: iOS doesn't let apps change the volume). Music plays on one device (or tab) at a time
 - **Mixcloud:** DJ sets and radio shows in Search (All, Sets & mixes) and in Discover, played through Mixcloud's official player. The SoundCloud and Mixcloud players stay folded to a small bar; when a phone needs a tap inside the player to start, it opens by itself and folds again once the music plays. Paste a Mixcloud link to a show, playlist or profile into Search to open it
-- **NTS Radio:** shows from the archive of the London station in Search (All, Sets & mixes) and in Discover (NTS Picks or the newest shows of a genre), played through the SoundCloud or Mixcloud player that holds the recording
 - **SoundCloud links:** paste a song, set or artist link into Search and it plays through SoundCloud's official player (SoundCloud's own search needs a paid API key)
 - **Nothing to set up:** every music source works without an account or API key
 - Media keys and Control Center on macOS; on the iPhone lock screen and in CarPlay's Now Playing: song, cover, previous/next; installable as an app (PWA), keyboard shortcuts
@@ -116,7 +114,7 @@ Your data lives in `data/db.json`. You can download a backup under **Settings �
 
 - `server.ts`: a small Node.js HTTP server in TypeScript with no framework. Node 22.18+ runs it directly (no build step); `npm run typecheck` checks the types
 - `lib/library.ts`: scans folders, reads tags with [music-metadata](https://github.com/Borewit/music-metadata) and watches for changes
-- `lib/sources.ts`: Audius, Internet Archive, Radio Browser, hearthis.at, Mixcloud, NTS Radio, SoundCloud (oEmbed), LRCLIB, plus Jamendo and ListenBrainz (hidden in the app for now: they need a key or token)
+- `lib/sources.ts`: Audius, Internet Archive, Radio Browser, hearthis.at, Mixcloud, SoundCloud (oEmbed) and LRCLIB clients
 - `lib/proxy.ts`: streams audio through the local server, so the equalizer and spectrum analyzer work for every source, and reads live song titles (ICY metadata) from radio streams
 - `web/`: the interface in React + TypeScript, built with [Vite](https://vite.dev) into `web/dist`. `web/src/lib` holds the parts without UI (player engine, offline buffer, SoundCloud and Mixcloud adapters, router, translations); `web/src/shell` the player bar, panels and dialogs; `web/src/views` the screens
 - `lib/types.ts`: the data shapes shared by the server and the interface

@@ -71,3 +71,40 @@ test('links that are not tracks, sets or artists are rejected', async ({ page })
   await expect(page.locator('#main')).toContainText('Paste a link to a SoundCloud track, set or artist');
   await expect(page.locator('#main .btn--primary', { hasText: 'Play' })).toHaveCount(0);
 });
+
+test('like on an iPhone, the first show waits for a tap: the folded player opens and asks for it', async ({ page }) => {
+  await page.addInitScript(() => { window.__scBlocked = true; });
+  await searchFor(page, 'https://soundcloud.com/nadia-vale/slow-river');
+  await page.locator('#main .btn--primary', { hasText: 'Play' }).click();
+  await expect(page.locator('.scdock')).not.toHaveClass(/is-min/, { timeout: 8000 });
+  await expect(page.locator('.toast')).toContainText('Tap play in the SoundCloud player to start');
+  await expectPlaying(page, false);
+  await page.evaluate(() => window.__sc.tap());
+  await expectPlaying(page);
+  await expect(page.locator('.scdock')).toHaveClass(/is-min/);
+});
+
+test('the player stays folded; it opens by itself when it needs a tap to start, and folds again once playing', async ({ page }) => {
+  await searchFor(page, 'https://soundcloud.com/nadia-vale/slow-river');
+  await page.locator('#main .btn--primary', { hasText: 'Play' }).click();
+  await expectPlaying(page);
+  await expect(page.locator('.scdock')).toHaveClass(/is-min/);
+
+  // Like an iPhone: Play waits for a tap inside the player.
+  await page.evaluate(() => { window.__sc.blocked = true; });
+  await page.locator('.deck .dial').hover();
+  await page.locator('.deck .play').click();
+  await expectPlaying(page, false);
+  await page.locator('.deck .play').click();
+  await expect(page.locator('.scdock')).not.toHaveClass(/is-min/, { timeout: 8000 });
+  await expect(page.locator('.toast')).toContainText('Tap play in the SoundCloud player to start');
+  await page.evaluate(() => window.__sc.tap());
+  await expectPlaying(page);
+  await expect(page.locator('.scdock')).toHaveClass(/is-min/);
+
+  // Opened by hand, it stays open.
+  await page.getByRole('button', { name: 'Show the SoundCloud player' }).click();
+  await expect(page.locator('.scdock')).not.toHaveClass(/is-min/);
+  await page.reload();
+  await expect(page.locator('.scdock')).not.toHaveClass(/is-min/);
+});

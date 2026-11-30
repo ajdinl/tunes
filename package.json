@@ -40,8 +40,7 @@
     "audius",
     "internet-archive",
     "radio",
-    "lyrics",
-    "listenbrainz"
+    "lyrics"
   ],
   "devDependencies": {
     "@playwright/test": "^1.65.1",
