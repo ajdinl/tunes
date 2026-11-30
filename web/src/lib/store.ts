@@ -2,7 +2,7 @@
 // The server is the source of truth; this keeps a copy and announces changes via events.
 import { useSyncExternalStore } from 'react';
 
-import { norm, shuffleArray } from './format.ts';
+import { KEYED_ON, norm, shuffleArray } from './format.ts';
 import { tr } from './i18n.ts';
 import { STANDALONE, asset } from './env.ts';
 import type { Playlist, PublicSettings, PublicState, Track, HistoryEntry } from '../../../lib/types.ts';
@@ -184,9 +184,9 @@ class Store extends EventTarget {
     this.emit('history');
   }
 
-  // Half of it (or 4 minutes) was heard: ListenBrainz gets the listen, if it is connected.
+  // Half of it (or 4 minutes) was heard: ListenBrainz gets the listen, if it is on and connected.
   async scrobble(track: Track, at: number): Promise<void> {
-    if (!this.settings.hasListenbrainz || track.live) return;
+    if (!KEYED_ON || !this.settings.hasListenbrainz || track.live) return;
     await api('/api/scrobble', { method: 'POST', body: { track, at } });
   }
 

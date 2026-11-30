@@ -11,7 +11,7 @@ import { StationGrid } from '../components/StationGrid.tsx';
 import { artistTile, albumTile, audiusArtistTile, archiveTile } from './tiles.tsx';
 import type { AudiusArtist, ArchiveResult } from './tiles.tsx';
 import { tr } from '../lib/i18n.ts';
-import { JAMENDO_ON, SOURCES, byKind, cx } from '../lib/format.ts';
+import { KEYED_ON, SOURCES, byKind, cx } from '../lib/format.ts';
 import { player } from '../lib/player.ts';
 import { store, useStore, api } from '../lib/store.ts';
 import type { Track } from '../lib/store.ts';
@@ -35,7 +35,7 @@ const KINDS: ChipOption<Kind>[] = [
   { value: 'radio', label: 'Radio stations' },
 ];
 // Which online sources each category needs.
-const JAMENDO = JAMENDO_ON ? ['jamendo'] : [];
+const JAMENDO = KEYED_ON ? ['jamendo'] : [];
 const KIND_SOURCES: Record<Kind, string[]> = {
   all: ['audius', 'artists', 'hearthis', 'mixcloud', 'nts', 'archive', 'radio', ...JAMENDO],
   songs: ['audius', 'hearthis', ...JAMENDO],
@@ -187,7 +187,7 @@ export function Search({ route }: { route: Route }) {
     );
   }
 
-  const onlineSrc = ['audius', 'hearthis', 'mixcloud', 'nts', 'archive', 'radio'].concat(JAMENDO_ON && store.settings.hasJamendo ? ['jamendo'] : []).filter((s) => !look.hide.includes(s));
+  const onlineSrc = ['audius', 'hearthis', 'mixcloud', 'nts', 'archive', 'radio'].concat(KEYED_ON && store.settings.hasJamendo ? ['jamendo'] : []).filter((s) => !look.hide.includes(s));
   // Radio turned off in Settings → Music sources: no radio category either (your collection has no stations).
   const kinds = look.hide.includes('radio') ? KINDS.filter((x) => x.value !== 'radio') : KINDS;
 

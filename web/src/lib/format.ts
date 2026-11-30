@@ -50,9 +50,9 @@ export function isSet(x: Pick<Track, 'live' | 'duration' | 'title' | 'source'> |
 export type Kind = 'all' | 'songs' | 'sets';
 export const byKind = (kind: string) => (x: Track): boolean => (kind === 'songs' ? !isSet(x) : kind === 'sets' ? isSet(x) : true);
 
-// Jamendo is the only source that needs an API key. Sources with keys stay hidden for now,
+// Parts that need an API key or a personal token (Jamendo, ListenBrainz) are hidden for now,
 // so Tunes works with nothing to set up; the server side still supports them.
-export const JAMENDO_ON = false;
+export const KEYED_ON = false;
 
 // Where music comes from. `about` is the one-line description in the tooltip over a source.
 export const SOURCES: Record<string, { name: string; short: string; about: string }> = {

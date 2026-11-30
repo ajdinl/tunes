@@ -13,7 +13,6 @@ Lični muzički player bez pretplate. Na jednom mjestu spaja muziku sa računara
 | NTS Radio | Arhiva NTS-a: radio emisije DJ-eva i muzičara iz cijelog svijeta, u SoundCloudovom ili Mixcloudovom plejeru | – |
 | SoundCloud | Pjesme, setovi i izvođači preko zalijepljenog linka, u SoundCloudovom plejeru | – |
 | LRCLIB | Tekstovi pjesama, često sinhronizovani sa muzikom | – |
-| ListenBrainz | Historija slušanja, statistike i preporuke (opciono) | token |
 
 ## Pokretanje
 
@@ -56,7 +55,7 @@ Da izgleda kao prava aplikacija: klikni **Instaliraj aplikaciju** u lijevom meni
 - Izdvojene radio stanice: ručno odabrane stanice bez reklama koje podržavaju slušaoci (Radio Paradise, NTS, FIP, KEXP, Radio Swiss Jazz) na vrhu stranice Radio, provjerene da sviraju i na računaru i na telefonu
 - Stranice izvođača sa Audius-a (sve njihove pjesme i setovi)
 - Izvođači, albumi, pjesme, omiljene
-- Historija svega što pustiš (pjesme, miksevi i radio stanice), svaka stavka jednom po danu, s brojem slušanja, plus najslušaniji izvođači. ListenBrainz (opciono) dobija pjesmu po svom pravilu: pola pjesme ili 4 minuta
+- Historija svega što pustiš (pjesme, miksevi i radio stanice), svaka stavka jednom po danu, s brojem slušanja, plus najslušaniji izvođači
 - Preuzimanja za slušanje bez interneta: pjesma, album, plejlista ili omiljene ostaju na uređaju dok ih ne obrišeš, za putovanja. Sortiranje, pretraga i vlastiti redoslijed na ekranu Preuzimanja
 - Plejliste sa miješanim izvorima, promjena redoslijeda prevlačenjem, izvoz u M3U
 - Pametne plejliste: Moj miks, Najslušanije, Zaboravljene omiljene, Nedavno dodano…

@@ -29,7 +29,6 @@ Self-hosted players like Navidrome or Jellyfin are great for your own files, but
 | [NTS Radio](https://www.nts.live) | The archive of NTS: radio shows by DJs and musicians from around the world, through SoundCloud's or Mixcloud's player | – |
 | [SoundCloud](https://soundcloud.com) | Songs, sets and artists from a pasted link, through SoundCloud's own player | – |
 | [LRCLIB](https://lrclib.net) | Lyrics, often synced to the music | – |
-| [ListenBrainz](https://listenbrainz.org) | Listening history, stats and recommendations (optional) | token |
 
 ## Features
 
@@ -42,7 +41,7 @@ Self-hosted players like Navidrome or Jellyfin are great for your own files, but
 - **Playlists** that mix local and online songs, drag-and-drop reordering, M3U export
 - **Smart playlists:** My mix, Most played, Forgotten favorites, Recently added, Never played
 - **Favorites, shuffle, repeat, play queue, sleep timer**; one button opens the queue and lyrics panel, and any queued song plays from its cover
-- **Listening history** of everything you play (songs, mixes and radio stations), each one once per day with its play count, plus top artists. Optional ListenBrainz scrobbling with their rule (half the song or 4 minutes)
+- **Listening history** of everything you play (songs, mixes and radio stations), each one once per day with its play count, plus top artists
 - **Downloads for offline listening:** download a song, album, playlist or your favorites and it stays on the device until you remove it, for trips without internet. Sort, search and reorder them on the Downloads screen
 - **10-band equalizer** with presets
 - **Player styles:** a receiver-style dial with a live spectrum analyzer, Minimal (just a line), Mirror or Colors; click or drag to seek. Radio stations get an FM scale
@@ -117,7 +116,7 @@ Your data lives in `data/db.json`. You can download a backup under **Settings �
 
 - `server.ts`: a small Node.js HTTP server in TypeScript with no framework. Node 22.18+ runs it directly (no build step); `npm run typecheck` checks the types
 - `lib/library.ts`: scans folders, reads tags with [music-metadata](https://github.com/Borewit/music-metadata) and watches for changes
-- `lib/sources.ts`: Audius, Internet Archive, Radio Browser, Jamendo (hidden in the app for now: it needs an API key), hearthis.at, Mixcloud, NTS Radio, SoundCloud (oEmbed), LRCLIB and ListenBrainz clients
+- `lib/sources.ts`: Audius, Internet Archive, Radio Browser, hearthis.at, Mixcloud, NTS Radio, SoundCloud (oEmbed), LRCLIB, plus Jamendo and ListenBrainz (hidden in the app for now: they need a key or token)
 - `lib/proxy.ts`: streams audio through the local server, so the equalizer and spectrum analyzer work for every source, and reads live song titles (ICY metadata) from radio streams
 - `web/`: the interface in React + TypeScript, built with [Vite](https://vite.dev) into `web/dist`. `web/src/lib` holds the parts without UI (player engine, offline buffer, SoundCloud and Mixcloud adapters, router, translations); `web/src/shell` the player bar, panels and dialogs; `web/src/views` the screens
 - `lib/types.ts`: the data shapes shared by the server and the interface

@@ -8,7 +8,7 @@ import { TrackList } from '../components/TrackList.tsx';
 import { archiveTile } from './tiles.tsx';
 import type { ArchiveResult } from './tiles.tsx';
 import { tr } from '../lib/i18n.ts';
-import { JAMENDO_ON, byKind } from '../lib/format.ts';
+import { KEYED_ON, byKind } from '../lib/format.ts';
 import { store, useStore, api } from '../lib/store.ts';
 import type { Track } from '../lib/store.ts';
 import type { Route } from '../lib/router.ts';
@@ -50,7 +50,7 @@ const ALL_TABS = [
   { value: 'mixcloud', label: 'Mixcloud' },
   { value: 'nts', label: 'NTS Radio' },
   { value: 'archive', label: 'Internet Archive' },
-  ...(JAMENDO_ON && !STANDALONE ? [{ value: 'jamendo', label: 'Jamendo' }] : []),
+  ...(KEYED_ON && !STANDALONE ? [{ value: 'jamendo', label: 'Jamendo' }] : []),
 ];
 // The tabs whose source isn't turned off in Settings → Music sources.
 export const discoverTabs = (hidden: string[]) => ALL_TABS.filter((t) => !hidden.includes(t.value));

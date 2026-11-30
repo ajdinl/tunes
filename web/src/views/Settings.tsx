@@ -1,4 +1,4 @@
-// Settings: language, appearance, music sources, Home sections, folders, ListenBrainz, Jamendo (when on), Spotify import,
+// Settings: language, appearance, music sources, Home sections, folders, ListenBrainz and Jamendo (when KEYED_ON), Spotify import,
 // offline playback, backup, keyboard shortcuts and phone access.
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, FormEvent } from 'react';
@@ -12,7 +12,7 @@ import { tr, setLang, LANGUAGES, useLang } from '../lib/i18n.ts';
 import type { LangCode } from '../lib/i18n.ts';
 import { DEVICE_STYLES, DIAL_PREF, setDialStyle, useDialStyle } from '../lib/dial.ts';
 import type { DialStyle } from '../lib/dial.ts';
-import { JAMENDO_ON, norm, songs, SOURCES, cx } from '../lib/format.ts';
+import { KEYED_ON, norm, songs, SOURCES, cx } from '../lib/format.ts';
 import { Cover } from '../components/common.tsx';
 import { usePlayer } from '../lib/player.ts';
 import { media } from '../lib/media.ts';
@@ -183,7 +183,7 @@ function MusicTab() {
         </div>
       </Section>
 
-      {JAMENDO_ON && <Section title="Jamendo">
+      {KEYED_ON && <Section title="Jamendo">
         <div className="form">
           <p className="muted">{tr('Creative Commons music. Get a free Client ID at ')}<a href="https://devportal.jamendo.com" {...ext}>devportal.jamendo.com</a>.</p>
           <form className="row" onSubmit={saveJamendo}>
@@ -245,7 +245,7 @@ function MoreTab() {
         </div>
       </Section>
 
-      {!STANDALONE && <>
+      {KEYED_ON && !STANDALONE && <>
       <Section title={tr('History on ListenBrainz')}>
         <div className="form">
           <p className="muted">{tr('A free, open-source service: it keeps your full history, makes yearly reviews and weekly recommendations. It can also log what you play on Spotify, so you have one history for everything.')}</p>
@@ -514,7 +514,7 @@ function TextPickers() {
 }
 
 // ---- online sources you don't use: out of the menu, Search, Discover and Home
-const SHOWN_SOURCES = HIDEABLE_SOURCES.filter((s) => s !== 'jamendo' || (JAMENDO_ON && !STANDALONE)); // Jamendo needs a key
+const SHOWN_SOURCES = HIDEABLE_SOURCES.filter((s) => s !== 'jamendo' || (KEYED_ON && !STANDALONE)); // Jamendo needs a key
 
 function SourceSettings() {
   const look = useLook();

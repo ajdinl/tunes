@@ -63,7 +63,7 @@ test('Search: NTS shows count as sets; NTS can be turned off like any source', a
   await expect(page.locator('#main .sec__title', { hasText: 'NTS Radio' })).toHaveCount(0);
 });
 
-test('sources that need an API key (Jamendo) are hidden', async ({ page }) => {
+test('everything that needs an API key or token (Jamendo, ListenBrainz) is hidden', async ({ page }) => {
   await open(page, '/settings?tab=music');
   await expect(page.locator('.switch[data-source="nts"]')).toHaveCount(1);
   await expect(page.locator('.switch[data-source="jamendo"]')).toHaveCount(0);
@@ -71,4 +71,7 @@ test('sources that need an API key (Jamendo) are hidden', async ({ page }) => {
   await open(page, '/discover?source=jamendo');
   await expect(page.locator('.tabs .tab[data-tab="jamendo"]')).toHaveCount(0);
   await expect(page.locator('.tabs .tab.is-on')).toHaveAttribute('data-tab', 'audius');
+  await open(page, '/settings?tab=more');
+  await expect(page.locator('#main h2', { hasText: 'Backup' })).toHaveCount(1);
+  await expect(page.locator('#main h2', { hasText: 'ListenBrainz' })).toHaveCount(0);
 });

@@ -5,7 +5,7 @@ import { Header, Section } from '../components/common.tsx';
 import { TrackList } from '../components/TrackList.tsx';
 import { Icon } from '../components/Icon.tsx';
 import { tr, plural, locale } from '../lib/i18n.ts';
-import { fmtDuration, norm, relDay, songs } from '../lib/format.ts';
+import { KEYED_ON, fmtDuration, norm, relDay, songs } from '../lib/format.ts';
 import { store, useStore } from '../lib/store.ts';
 import type { HistoryEntry } from '../../../lib/types.ts';
 import { toast, ask } from '../lib/feedback.ts';
@@ -32,7 +32,7 @@ export function History(_: { route: Route }) {
     <Header title={tr('Listening history')}
       meta={hist.length ? tr('Last 7 days: {n}', { n: songs(week.length) }) + (weekTime ? ', ' + tr('{d} of music', { d: fmtDuration(weekTime) }) : '') : null}
       actions={hist.length ? [
-        store.settings.hasListenbrainz
+        KEYED_ON && store.settings.hasListenbrainz
           ? <a key="lb" className="btn btn--ghost" href="https://listenbrainz.org/my/listens/" target="_blank" rel="noopener"><Icon name="external" size={16} />{tr('Stats on ListenBrainz')}</a>
           : null,
         <button key="clear" type="button" className="btn btn--ghost" onClick={clear}><Icon name="trash" size={16} />{tr('Delete history')}</button>,
