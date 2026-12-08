@@ -86,6 +86,8 @@ final class Player {
     @ObservationIgnored private var lastPersist = Date.distantPast
     @ObservationIgnored private var fade: Task<Void, Never>?
     @ObservationIgnored private var timeObserver: Any?
+    /// When our Now Playing info was last written (Mixcloud's web player keeps overwriting it).
+    @ObservationIgnored var nowPlayingWritten = Date.distantPast
 
     init(library: Library, downloads: Downloads) {
         self.library = library
@@ -392,9 +394,11 @@ final class Player {
         case .play:
             isLoading = false
             setPlaying(true)
+            reclaimNowPlaying()
         case .pause:
             isLoading = false
             setPlaying(false)
+            reclaimNowPlaying()
             persist()
         case .buffering:
             isLoading = true
@@ -404,12 +408,23 @@ final class Player {
                 updateNowPlaying()
             }
             onTime(position)
+            // WebKit publishes the widget's own Now Playing info ("Mixcloud", no cover) when its
+            // audio starts or changes state; ours goes back on top every few seconds.
+            if Date.now.timeIntervalSince(nowPlayingWritten) > 4 { updateNowPlaying() }
         case .ended:
             onEnded(seq: loadSeq)
         case .error:
             isLoading = false
             setPlaying(false)
             fail(track)
+        }
+    }
+
+    /// Writes our Now Playing info again just after WebKit wrote the widget's.
+    private func reclaimNowPlaying() {
+        Task {
+            try? await Task.sleep(for: .milliseconds(600))
+            if playsOnMixcloud { updateNowPlaying() }
         }
     }
 

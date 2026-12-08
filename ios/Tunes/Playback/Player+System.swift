@@ -79,6 +79,7 @@ extension Player {
         if canSeek { info[MPMediaItemPropertyPlaybackDuration] = duration }
         if let artwork = nowPlaying.artwork(for: track) { info[MPMediaItemPropertyArtwork] = artwork }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+        nowPlayingWritten = .now
     }
 
     // MARK: - The current item
