@@ -7,3 +7,7 @@ playwright-report/
 .claude/settings.local.json
 web/dist/
 web/dist-standalone/
+ios/TunesKit/.build/
+ios/build/
+xcuserdata/
+*.xcuserstate

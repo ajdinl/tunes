@@ -1,0 +1,181 @@
+import SwiftUI
+import TunesKit
+import WebKit
+
+/// Mixcloud shows play only through Mixcloud's official embedded player (Widget API), so
+/// this runs that player in a small web view the user never sees and drives it from Swift,
+/// like `web/src/lib/mixcloud.ts` does in the browser. Unlike Safari, an app may let it
+/// start without a tap inside the player.
+final class MixcloudPlayer: NSObject {
+    enum Event {
+        case ready, play, pause, buffering, ended
+        case progress(position: Double, duration: Double)
+        case error(String)
+    }
+
+    /// Events from the widget, tagged with the `load` they belong to.
+    var onEvent: ((Event, Int) -> Void)?
+
+    let webView: WKWebView
+    private var seq = 0
+    private var pageLoaded = false
+    private var pending: (() -> Void)?
+
+    override init() {
+        let config = WKWebViewConfiguration()
+        config.allowsInlineMediaPlayback = true
+        config.mediaTypesRequiringUserActionForPlayback = []
+        config.allowsAirPlayForMediaPlayback = true
+        webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 320, height: 120), configuration: config)
+        super.init()
+        config.userContentController.add(WeakHandler(self), name: "mixcloud")
+        webView.navigationDelegate = self
+        webView.isOpaque = false
+        webView.backgroundColor = .clear
+        webView.scrollView.isScrollEnabled = false
+        webView.loadHTMLString(Self.page, baseURL: URL(string: "https://localhost/"))
+    }
+
+    /// Loads a show (by its www.mixcloud.com address) and plays it from `at` seconds.
+    func load(_ address: String, autoplay: Bool, at: Double) -> Int {
+        seq += 1
+        let key = URL(string: address)?.path() ?? ""
+        let call = "tunes.load(\(Self.json(key)), \(autoplay), \(at), \(seq))"
+        run { [weak self] in self?.webView.evaluateJavaScript(call) }
+        return seq
+    }
+
+    func play() { run { [weak self] in self?.webView.evaluateJavaScript("tunes.play()") } }
+    func pause() { run { [weak self] in self?.webView.evaluateJavaScript("tunes.pause()") } }
+    func seek(to seconds: Double) { run { [weak self] in self?.webView.evaluateJavaScript("tunes.seek(\(seconds))") } }
+
+    /// Stops the show; its later events are ignored.
+    func stop() {
+        seq += 1
+        pause()
+    }
+
+    private func run(_ call: @escaping () -> Void) {
+        if pageLoaded { call() } else { pending = call }
+    }
+
+    fileprivate func receive(_ body: Any) {
+        guard let message = body as? [String: Any], let type = message["type"] as? String,
+              let tag = message["seq"] as? Int, tag == seq else { return }
+        let event: Event? = switch type {
+        case "ready": .ready
+        case "play": .play
+        case "pause": .pause
+        case "buffering": .buffering
+        case "ended": .ended
+        case "progress": .progress(position: message["position"] as? Double ?? 0, duration: message["duration"] as? Double ?? 0)
+        case "error": .error(message["message"] as? String ?? "Mixcloud could not play this show")
+        default: nil
+        }
+        if let event { onEvent?(event, tag) }
+    }
+
+    private static func json(_ s: String) -> String {
+        (try? String(data: JSONEncoder().encode(s), encoding: .utf8)) ?? "\"\""
+    }
+
+    private static let page = """
+    <!doctype html>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <body style="margin:0;background:transparent">
+    <iframe id="frame" allow="autoplay; encrypted-media" style="width:100%;height:120px;border:0"></iframe>
+    <script>
+    const post = (seq, type, extra = {}) => webkit.messageHandlers.mixcloud.postMessage({ seq, type, ...extra });
+    const src = (key, autoplay) => 'https://player-widget.mixcloud.com/widget/iframe/?' + new URLSearchParams({
+      feed: key, mini: '1', hide_cover: '1', hide_artwork: '1', autoplay: autoplay ? '1' : '0' });
+    let api = null, widget = null, current = 0, startAt = 0;
+    function loadApi() {
+      api ||= new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'https://widget.mixcloud.com/media/js/widgetApi.js';
+        s.onload = () => window.Mixcloud?.PlayerWidget ? resolve(window.Mixcloud) : reject();
+        s.onerror = () => { api = null; s.remove(); reject(); };
+        document.head.append(s);
+      });
+      return api;
+    }
+    function bind(w) {
+      w.events.play.on(() => {
+        if (startAt) { w.seek(startAt); startAt = 0; }
+        post(current, 'play');
+      });
+      w.events.pause.on(() => post(current, 'pause'));
+      w.events.buffering.on(() => post(current, 'buffering'));
+      w.events.progress.on((position, duration) => post(current, 'progress', { position: +position || 0, duration: +duration || 0 }));
+      w.events.ended.on(() => post(current, 'ended'));
+      w.events.error.on(() => post(current, 'error', { message: 'Mixcloud could not play this show' }));
+    }
+    window.tunes = {
+      async load(key, autoplay, at, seq) {
+        current = seq;
+        startAt = at > 1 ? at : 0;
+        try {
+          const Mixcloud = await loadApi();
+          if (seq !== current) return;
+          if (!widget) {
+            frame.src = src(key, autoplay);
+            widget = Mixcloud.PlayerWidget(frame);
+            await widget.ready;
+            bind(widget);
+          } else {
+            await widget.load(key, autoplay);
+          }
+          if (seq !== current) return;
+          post(seq, 'ready');
+          if (autoplay) {
+            await widget.play();
+            if (!(await widget.getIsPaused())) post(seq, 'play');
+          }
+        } catch (e) {
+          if (seq === current) post(seq, 'error', { message: 'Mixcloud player could not be loaded' });
+        }
+      },
+      play() { widget?.play(); },
+      pause() { widget?.pause(); },
+      seek(t) { widget?.seek(t); },
+    };
+    </script>
+    """
+}
+
+extension MixcloudPlayer: WKNavigationDelegate {
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        pageLoaded = true
+        pending?()
+        pending = nil
+    }
+}
+
+/// WKUserContentController keeps its handlers strongly; this breaks the cycle.
+private final class WeakHandler: NSObject, WKScriptMessageHandler {
+    weak var target: MixcloudPlayer?
+
+    init(_ target: MixcloudPlayer) { self.target = target }
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        target?.receive(message.body)
+    }
+}
+
+/// Puts the Mixcloud web view in the window (web views outside a window don't play),
+/// tiny and see-through, behind everything.
+struct MixcloudHost: UIViewRepresentable {
+    let player: MixcloudPlayer
+
+    func makeUIView(context: Context) -> UIView {
+        let host = UIView(frame: CGRect(x: 0, y: 0, width: 2, height: 2))
+        host.clipsToBounds = true
+        host.alpha = 0.02
+        host.isUserInteractionEnabled = false
+        host.accessibilityElementsHidden = true
+        host.addSubview(player.webView)
+        return host
+    }
+
+    func updateUIView(_ uiView: UIView, context: Context) {}
+}

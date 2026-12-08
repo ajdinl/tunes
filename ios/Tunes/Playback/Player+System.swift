@@ -1,0 +1,179 @@
+import AVFoundation
+import MediaPlayer
+import TunesKit
+import UIKit
+
+// The system side of playback: the audio session (background audio, interruptions),
+// the lock screen, Control Center and CarPlay (MPNowPlayingInfoCenter, MPRemoteCommandCenter),
+// and the observers on the current AVPlayerItem.
+
+extension Player {
+    func setUpSystem() {
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
+
+        statusObservation = av.observe(\.timeControlStatus, options: [.initial, .new]) { @Sendable [weak self] player, _ in
+            let status = player.timeControlStatus
+            Task { @MainActor in self?.onStatus(status) }
+        }
+
+        interruptionObserver = NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { @Sendable [weak self] note in
+            // A call or an alarm ended: continue if the system says so.
+            guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+                  AVAudioSession.InterruptionType(rawValue: raw) == .ended,
+                  let opts = note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt,
+                  AVAudioSession.InterruptionOptions(rawValue: opts).contains(.shouldResume) else { return }
+            Task { @MainActor in self?.resume() }
+        }
+
+        setUpRemoteCommands()
+    }
+
+    func startAudio() {
+        try? AVAudioSession.sharedInstance().setActive(true)
+        av.play()
+    }
+
+    // MARK: - Lock screen, Control Center, CarPlay
+
+    private func setUpRemoteCommands() {
+        let c = MPRemoteCommandCenter.shared()
+        func on(_ command: MPRemoteCommand, _ action: @escaping @MainActor @Sendable (Player) -> Void) {
+            command.isEnabled = true
+            command.addTarget { @Sendable [weak self] _ in
+                Task { @MainActor in if let self { action(self) } }
+                return .success
+            }
+        }
+        on(c.playCommand) { $0.resume() }
+        on(c.pauseCommand) { $0.pause() }
+        on(c.togglePlayPauseCommand) { $0.toggle() }
+        on(c.nextTrackCommand) { $0.next() }
+        on(c.previousTrackCommand) { $0.previous() }
+        c.changePlaybackPositionCommand.isEnabled = true
+        c.changePlaybackPositionCommand.addTarget { @Sendable [weak self] event in
+            guard let position = (event as? MPChangePlaybackPositionCommandEvent)?.positionTime else { return .commandFailed }
+            Task { @MainActor in self?.seek(to: position) }
+            return .success
+        }
+        // iOS shows either ±15 s or previous/next on the lock screen and in CarPlay.
+        // Songs matter more than 15 seconds.
+        c.skipForwardCommand.isEnabled = false
+        c.skipBackwardCommand.isEnabled = false
+    }
+
+    func updateNowPlaying() {
+        guard let track else {
+            MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+            return
+        }
+        var info: [String: Any] = [
+            // A station's current song is the title; the station becomes the artist.
+            MPMediaItemPropertyTitle: streamTitle ?? track.title,
+            MPMediaItemPropertyArtist: streamTitle == nil ? track.artistName : track.title,
+            MPMediaItemPropertyAlbumTitle: track.album ?? "",
+            MPNowPlayingInfoPropertyIsLiveStream: track.isLive,
+            MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue,
+            MPNowPlayingInfoPropertyElapsedPlaybackTime: track.isLive ? 0 : time,
+            MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? 1.0 : 0.0,
+        ]
+        if canSeek { info[MPMediaItemPropertyPlaybackDuration] = duration }
+        if let artwork = nowPlaying.artwork(for: track) { info[MPMediaItemPropertyArtwork] = artwork }
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+    }
+
+    // MARK: - The current item
+
+    func watch(_ item: AVPlayerItem, seq: Int) {
+        observers.reset()
+        observers.keep(item.observe(\.status, options: [.new]) { @Sendable [weak self] item, _ in
+            guard item.status == .failed else { return }
+            Task { @MainActor in self?.onFailed(seq: seq) }
+        })
+        observers.keep(item.observe(\.duration, options: [.new]) { @Sendable [weak self] item, _ in
+            let seconds = item.duration.seconds
+            Task { @MainActor in self?.onDuration(seconds, seq: seq) }
+        })
+        let center = NotificationCenter.default
+        observers.keep(center.addObserver(forName: AVPlayerItem.didPlayToEndTimeNotification, object: item, queue: .main) { @Sendable [weak self] _ in
+            Task { @MainActor in self?.onEnded(seq: seq) }
+        })
+        observers.keep(center.addObserver(forName: AVPlayerItem.failedToPlayToEndTimeNotification, object: item, queue: .main) { @Sendable [weak self] _ in
+            Task { @MainActor in self?.onFailed(seq: seq) }
+        })
+        // Stations send the song on air as ICY metadata.
+        let reader = StreamTitleReader { [weak self] title in self?.onStreamTitle(title, seq: seq) }
+        let output = AVPlayerItemMetadataOutput(identifiers: nil)
+        output.setDelegate(reader, queue: .main)
+        item.add(output)
+        observers.keep(reader)
+    }
+}
+
+/// Observers of the current item; dropped together when another item loads.
+struct ItemObservers {
+    private var observations: [NSKeyValueObservation] = []
+    private var notifications: [any NSObjectProtocol] = []
+    private var reader: StreamTitleReader?
+
+    mutating func keep(_ observation: NSKeyValueObservation) { observations.append(observation) }
+    mutating func keep(_ token: any NSObjectProtocol) { notifications.append(token) }
+    mutating func keep(_ reader: StreamTitleReader) { self.reader = reader }
+
+    mutating func reset() {
+        observations.forEach { $0.invalidate() }
+        for token in notifications { NotificationCenter.default.removeObserver(token) }
+        self = ItemObservers()
+    }
+}
+
+/// Reads "StreamTitle" from a station's ICY metadata.
+final class StreamTitleReader: NSObject, AVPlayerItemMetadataOutputPushDelegate {
+    nonisolated private let onTitle: @MainActor @Sendable (String) -> Void
+
+    init(onTitle: @escaping @MainActor @Sendable (String) -> Void) {
+        self.onTitle = onTitle
+    }
+
+    nonisolated func metadataOutput(_ output: AVPlayerItemMetadataOutput, didOutputTimedMetadataGroups groups: [AVTimedMetadataGroup], from track: AVPlayerItemTrack?) {
+        let items = groups.flatMap(\.items)
+        guard let item = items.first(where: { $0.identifier == .icyMetadataStreamTitle }) ?? items.first(where: { $0.commonKey == .commonKeyTitle }) else { return }
+        // AVMetadataItem is immutable; it just isn't marked Sendable.
+        nonisolated(unsafe) let metadata = item
+        Task { @MainActor [onTitle] in
+            guard let title = try? await metadata.load(.stringValue)?.trimmingCharacters(in: .whitespaces), !title.isEmpty else { return }
+            onTitle(title)
+        }
+    }
+}
+
+/// The cover shown on the lock screen and in CarPlay.
+final class NowPlaying {
+    private var trackID: String?
+    private var image: UIImage?
+    private var task: Task<Void, Never>?
+
+    func artwork(for track: Track) -> MPMediaItemArtwork? {
+        guard track.id == trackID, let image else { return nil }
+        return Self.artwork(image)
+    }
+
+    /// Loads the track's cover and calls `done` once it is there.
+    func loadArtwork(for track: Track, then done: @escaping @MainActor () -> Void) {
+        guard track.id != trackID else { return }
+        task?.cancel()
+        trackID = track.id
+        image = nil
+        guard let url = Media.imageURL(track.cover) else { return }
+        task = Task {
+            guard let (data, _) = try? await URLSession.shared.data(from: url), !Task.isCancelled,
+                  let image = UIImage(data: data) else { return }
+            self.image = image
+            done()
+        }
+    }
+
+    // Built outside the main actor: MediaPlayer asks for the image on its own queue.
+    nonisolated private static func artwork(_ image: UIImage) -> MPMediaItemArtwork {
+        MPMediaItemArtwork(boundsSize: image.size) { @Sendable _ in image }
+    }
+}

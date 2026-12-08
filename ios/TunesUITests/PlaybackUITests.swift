@@ -1,0 +1,209 @@
+import XCTest
+
+/// Drives the app in the simulator against the real sources, so it needs a network.
+/// Screenshots go to `$TUNES_SHOTS` when it is set
+/// (`TEST_RUNNER_TUNES_SHOTS=/tmp/shots xcodebuild test …`).
+final class PlaybackUITests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    @MainActor
+    func testRadioStationPlays() {
+        let app = launch()
+        app.tabBars.buttons["Radio"].tap()
+        app.staticTexts["Radio Paradise"].firstMatch.tap()
+        XCTAssert(app.buttons["Pause"].firstMatch.waitForExistence(timeout: 25), "The station should start")
+        shot(app, "radio")
+
+        openPlayer(app)
+        XCTAssert(app.descendants(matching: .any)["live"].firstMatch.waitForExistence(timeout: 5), "A station shows Live instead of a position")
+        shot(app, "now-playing-radio")
+    }
+
+    @MainActor
+    func testAudiusSongPlaysAndProgresses() {
+        let app = launch()
+        app.tabBars.buttons["Home"].tap()
+        let song = app.buttons.matching(NSPredicate(format: "label CONTAINS '·'")).firstMatch
+        XCTAssert(song.waitForExistence(timeout: 20), "Popular on Audius should load")
+        shot(app, "home")
+        song.tap()
+        XCTAssert(app.buttons["Pause"].firstMatch.waitForExistence(timeout: 25), "The song should start")
+
+        openPlayer(app)
+        let slider = app.sliders.firstMatch
+        XCTAssert(slider.waitForExistence(timeout: 5), "A song has a position slider")
+        let elapsed = app.staticTexts.matching(NSPredicate(format: "label MATCHES '^[0-9]+:[0-9]{2}$'")).firstMatch
+        let moved = NSPredicate(format: "label != '0:00' AND label != '0:01'")
+        expectation(for: moved, evaluatedWith: elapsed)
+        waitForExpectations(timeout: 15)
+        shot(app, "now-playing-song")
+
+        app.buttons["Queue"].tap()
+        XCTAssert(app.navigationBars["Queue"].waitForExistence(timeout: 5))
+        shot(app, "queue")
+    }
+
+    @MainActor
+    func testMixcloudShowPlays() {
+        let app = launch()
+        app.tabBars.buttons["Discover"].tap()
+        app.buttons["Mixcloud"].firstMatch.tap()
+        let show = app.buttons.matching(NSPredicate(format: "label CONTAINS '·'")).firstMatch
+        XCTAssert(show.waitForExistence(timeout: 25), "Popular on Mixcloud should load")
+        show.tap()
+        let started = app.buttons["Pause"].firstMatch.waitForExistence(timeout: 40)
+        shot(app, "mixcloud")
+        XCTAssert(started, "The show should start in Mixcloud's player")
+    }
+
+    @MainActor
+    func testSearchFindsSets() {
+        let app = launch()
+        app.tabBars.buttons["Search"].tap()
+        let field = app.searchFields.firstMatch
+        let found = field.waitForExistence(timeout: 5)
+        shot(app, "search-start")
+        XCTAssert(found, "The search field shows")
+        field.tap()
+        field.typeText("amapiano\n")
+        app.buttons["Sets & mixes"].firstMatch.tap()
+        let result = app.buttons.matching(NSPredicate(format: "label CONTAINS '·'")).firstMatch
+        XCTAssert(result.waitForExistence(timeout: 25), "hearthis.at or Audius should find sets")
+        shot(app, "search")
+    }
+
+    @MainActor
+    func testDiscoverStaysLoaded() {
+        let app = launch()
+        app.tabBars.buttons["Discover"].tap()
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS '·'")).firstMatch
+        XCTAssert(row.waitForExistence(timeout: 25), "Popular on Audius should load")
+        sleep(4)
+        XCTAssert(row.exists, "The list stays (it used to load again and again)")
+        app.buttons["hearthis.at"].firstMatch.tap()
+        XCTAssert(app.buttons.matching(NSPredicate(format: "label CONTAINS '·'")).firstMatch.waitForExistence(timeout: 25), "hearthis.at loads")
+        shot(app, "discover")
+    }
+
+    @MainActor
+    func testPlaylistAndDownload() {
+        let app = launch()
+        app.tabBars.buttons["Home"].tap()
+        let song = app.buttons.matching(NSPredicate(format: "label CONTAINS '·'")).firstMatch
+        XCTAssert(song.waitForExistence(timeout: 25), "Popular on Audius should load")
+        song.press(forDuration: 1.2)
+        app.buttons["Add to playlist"].firstMatch.tap()
+        app.buttons["New playlist…"].firstMatch.tap()
+        let name = "Test \(Int.random(in: 1000...9999))"
+        app.typeText(name)
+        app.buttons["Create"].tap()
+
+        song.press(forDuration: 1.2)
+        app.buttons["Download"].firstMatch.tap()
+
+        app.tabBars.buttons["Library"].tap()
+        app.staticTexts[name].firstMatch.tap()
+        XCTAssert(app.navigationBars[name].waitForExistence(timeout: 5), "The new playlist opens")
+        XCTAssert(app.buttons.matching(NSPredicate(format: "label CONTAINS '·'")).firstMatch.exists, "With the song in it")
+        let downloaded = app.images["Downloaded"].firstMatch
+        XCTAssert(downloaded.waitForExistence(timeout: 90), "The song gets downloaded")
+        shot(app, "playlist")
+    }
+
+    @MainActor
+    func testBosnian() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UITests", "-AppleLanguages", "(bs)", "-AppleLocale", "bs_BA"] + Self.freshLook
+        app.launch()
+        XCTAssert(app.tabBars.buttons["Početna"].waitForExistence(timeout: 10), "The tabs are in Bosnian")
+        XCTAssert(app.staticTexts["Popularno ove sedmice na Audiusu"].waitForExistence(timeout: 10))
+        shot(app, "bosnian")
+    }
+
+    @MainActor
+    func testLyricsInNowPlaying() {
+        let app = launch()
+        app.tabBars.buttons["Home"].tap()
+        let song = app.buttons.matching(NSPredicate(format: "label CONTAINS '·'")).firstMatch
+        XCTAssert(song.waitForExistence(timeout: 20), "Popular on Audius should load")
+        song.tap()
+        openPlayer(app)
+        let lyrics = app.buttons["Lyrics"]
+        if lyrics.isSelected { lyrics.tap() } // left on by an earlier run
+        lyrics.tap()
+        XCTAssert(lyrics.isSelected, "The lyrics show in place of the cover")
+        let looking = app.staticTexts["Looking for lyrics…"]
+        let done = NSPredicate(format: "exists == false")
+        expectation(for: done, evaluatedWith: looking)
+        waitForExpectations(timeout: 20)
+        XCTAssertFalse(app.images.matching(NSPredicate(format: "label == 'wifi.exclamationmark'")).firstMatch.exists, "LRCLIB answers")
+        shot(app, "lyrics")
+        lyrics.tap()
+        XCTAssertFalse(lyrics.isSelected, "And the cover comes back")
+    }
+
+    @MainActor
+    func testAppearanceAndSources() {
+        let app = launch()
+        app.tabBars.buttons["Library"].tap()
+        app.buttons["Settings"].firstMatch.tap()
+        XCTAssert(app.navigationBars["Settings"].waitForExistence(timeout: 5), "Settings opens")
+        app.buttons["Night indigo"].firstMatch.tap()
+        app.buttons["Teal"].firstMatch.tap()
+        XCTAssert(app.buttons["Teal"].firstMatch.isSelected, "The accent is picked")
+        shot(app, "settings")
+
+        app.swipeUp()
+        let radio = app.switches["Radio"].firstMatch
+        XCTAssert(radio.waitForExistence(timeout: 5), "Sources can be turned off")
+        radio.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        XCTAssert(app.tabBars.buttons["Radio"].waitForNonExistence(timeout: 5), "Turning radio off removes its tab")
+        radio.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        XCTAssert(app.tabBars.buttons["Radio"].waitForExistence(timeout: 5), "And on brings it back")
+
+        app.buttons["Home screen"].firstMatch.tap()
+        XCTAssert(app.switches["Recently played"].waitForExistence(timeout: 5), "Home sections can be turned off")
+        shot(app, "home-sections")
+        app.navigationBars.buttons.firstMatch.tap()
+
+        app.tabBars.buttons["Home"].tap()
+        XCTAssert(app.buttons.matching(NSPredicate(format: "label CONTAINS '·'")).firstMatch.waitForExistence(timeout: 20))
+        shot(app, "home-indigo")
+    }
+
+    // MARK: - Helpers
+
+    /// Launch arguments win over what earlier runs saved: every test starts with the default look.
+    private static let freshLook = ["-tunes.theme", "black", "-tunes.accent", "amber", "-tunes.nowBg", "cover",
+                                    "-tunes.hide", "", "-tunes.home", ""]
+
+    @MainActor
+    private func launch() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UITests", "-AppleLanguages", "(en)"] + Self.freshLook
+        app.launch()
+        return app
+    }
+
+    @MainActor
+    private func openPlayer(_ app: XCUIApplication) {
+        let mini = app.otherElements["mini-player"].firstMatch
+        XCTAssert(mini.waitForExistence(timeout: 5), "The mini player shows what plays")
+        mini.tap()
+        XCTAssert(app.buttons["Shuffle"].waitForExistence(timeout: 5), "Now Playing opens")
+    }
+
+    @MainActor
+    private func shot(_ app: XCUIApplication, _ name: String) {
+        let png = app.screenshot().pngRepresentation
+        let attachment = XCTAttachment(data: png, uniformTypeIdentifier: "public.png")
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        if let dir = ProcessInfo.processInfo.environment["TUNES_SHOTS"] {
+            try? png.write(to: URL(fileURLWithPath: dir).appendingPathComponent(name + ".png"))
+        }
+    }
+}

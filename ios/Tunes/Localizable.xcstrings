@@ -1,0 +1,1930 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "%@ isn't responding: %@": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ ne odgovara: %2$@"
+          }
+        }
+      }
+    },
+    "%@ · %@": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "%lld": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld"
+          }
+        }
+      }
+    },
+    "%lld downloaded, %@": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preuzeto: %1$lld, %2$@"
+          }
+        }
+      }
+    },
+    "%lld followers": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld follower"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld followers"
+                }
+              }
+            }
+          }
+        },
+        "bs": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pratilac"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pratioca"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pratilaca"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld min": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        }
+      }
+    },
+    "%lld songs": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld song"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld songs"
+                }
+              }
+            }
+          }
+        },
+        "bs": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pjesma"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pjesme"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pjesama"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld tracks": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld track"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld tracks"
+                }
+              }
+            }
+          }
+        },
+        "bs": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pjesma"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pjesme"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pjesama"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld×": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld×"
+          }
+        }
+      }
+    },
+    "Accent color": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boja akcenta"
+          }
+        }
+      }
+    },
+    "Add songs with “Add to playlist” in a song's menu.": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodaj pjesme preko „Dodaj u plejlistu” u meniju pjesme."
+          }
+        }
+      }
+    },
+    "Add to favorites": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodaj u omiljene"
+          }
+        }
+      }
+    },
+    "Add to playlist": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodaj u plejlistu"
+          }
+        }
+      }
+    },
+    "Add to queue": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodaj u red"
+          }
+        }
+      }
+    },
+    "Added to the playlist": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodano u plejlistu"
+          }
+        }
+      }
+    },
+    "Added to the queue": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodano u red"
+          }
+        }
+      }
+    },
+    "Added to “%@”": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodano u „%@”"
+          }
+        }
+      }
+    },
+    "All": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sve"
+          }
+        }
+      }
+    },
+    "All genres": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Svi žanrovi"
+          }
+        }
+      }
+    },
+    "All radio": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sav radio"
+          }
+        }
+      }
+    },
+    "All time": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Svih vremena"
+          }
+        }
+      }
+    },
+    "Amber": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Narandžasta"
+          }
+        }
+      }
+    },
+    "Artists on Audius": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Izvođači na Audiusu"
+          }
+        }
+      }
+    },
+    "Audius isn't responding": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audius trenutno ne odgovara"
+          }
+        }
+      }
+    },
+    "Audius, popular": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audius, popularno"
+          }
+        }
+      }
+    },
+    "Black": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crna"
+          }
+        }
+      }
+    },
+    "Blue": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plava"
+          }
+        }
+      }
+    },
+    "Blurred cover": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zamućen omot"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odustani"
+          }
+        }
+      }
+    },
+    "Clear": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Očisti"
+          }
+        }
+      }
+    },
+    "Clear history": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obriši historiju"
+          }
+        }
+      }
+    },
+    "Clear the whole history? Play counts are reset too.": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obrisati cijelu historiju? Broj slušanja se također briše."
+          }
+        }
+      }
+    },
+    "Coral": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koralna"
+          }
+        }
+      }
+    },
+    "Cover colors": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boje omota"
+          }
+        }
+      }
+    },
+    "Create": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Napravi"
+          }
+        }
+      }
+    },
+    "Custom": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prilagođeno"
+          }
+        }
+      }
+    },
+    "Custom color": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vlastita boja"
+          }
+        }
+      }
+    },
+    "DJ mixes and electronic music, shared by the DJs and producers themselves.": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DJ miksevi i elektronska muzika koje dijele sami DJ-evi i producenti."
+          }
+        }
+      }
+    },
+    "DJ sets and radio shows, played in Mixcloud's own player.": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DJ setovi i radio emisije, puštaju se u Mixcloudovom plejeru."
+          }
+        }
+      }
+    },
+    "Delete playlist": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obriši plejlistu"
+          }
+        }
+      }
+    },
+    "Delete “%@”? The songs stay where they came from.": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obrisati „%@”? Pjesme ostaju tamo odakle su."
+          }
+        }
+      }
+    },
+    "Discover": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otkrij"
+          }
+        }
+      }
+    },
+    "Discover more": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otkrij još"
+          }
+        }
+      }
+    },
+    "Discovered online": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otkriveno na internetu"
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gotovo"
+          }
+        }
+      }
+    },
+    "Download": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preuzmi"
+          }
+        }
+      }
+    },
+    "Download all (%lld)": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preuzmi sve (%lld)"
+          }
+        }
+      }
+    },
+    "Download songs and sets from their menu, or a whole playlist, to listen without a connection.": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preuzmi pjesme i setove iz njihovog menija, ili cijelu plejlistu, da ih slušaš bez interneta."
+          }
+        }
+      }
+    },
+    "Downloaded": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preuzeto"
+          }
+        }
+      }
+    },
+    "Downloading": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preuzima se"
+          }
+        }
+      }
+    },
+    "Downloading %lld songs": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Downloading %lld song"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Downloading %lld songs"
+                }
+              }
+            }
+          }
+        },
+        "bs": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Preuzimam %lld pjesmu"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Preuzimam %lld pjesme"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Preuzimam %lld pjesama"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Downloads": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preuzimanja"
+          }
+        }
+      }
+    },
+    "Drag to change the order.": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Povuci da promijeniš redoslijed."
+          }
+        }
+      }
+    },
+    "End of this song": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kraj ove pjesme"
+          }
+        }
+      }
+    },
+    "Every source is turned off": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Svi izvori su isključeni"
+          }
+        }
+      }
+    },
+    "Favorite": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Omiljena"
+          }
+        }
+      }
+    },
+    "Favorites": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Omiljene"
+          }
+        }
+      }
+    },
+    "Favorites not played in over a month": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Omiljene koje nisu puštene više od mjesec dana"
+          }
+        }
+      }
+    },
+    "Favorites you found online": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Omiljene pjesme pronađene na internetu"
+          }
+        }
+      }
+    },
+    "Featured stations": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Izdvojene stanice"
+          }
+        }
+      }
+    },
+    "Find a station": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traži stanicu"
+          }
+        }
+      }
+    },
+    "Forgotten favorites": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaboravljene omiljene"
+          }
+        }
+      }
+    },
+    "Free music from Audius, hearthis.at, Mixcloud and internet radio.": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Besplatna muzika sa Audiusa, hearthis.at, Mixclouda i internet radija."
+          }
+        }
+      }
+    },
+    "From the cover": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iz omota"
+          }
+        }
+      }
+    },
+    "Full history": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cijela historija"
+          }
+        }
+      }
+    },
+    "Go to artist": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Idi na izvođača"
+          }
+        }
+      }
+    },
+    "Good afternoon": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dobar dan"
+          }
+        }
+      }
+    },
+    "Good evening": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dobro veče"
+          }
+        }
+      }
+    },
+    "Good morning": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dobro jutro"
+          }
+        }
+      }
+    },
+    "Good night": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laku noć"
+          }
+        }
+      }
+    },
+    "Green": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zelena"
+          }
+        }
+      }
+    },
+    "History": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Historija"
+          }
+        }
+      }
+    },
+    "Home": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Početna"
+          }
+        }
+      }
+    },
+    "Home screen": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Početni ekran"
+          }
+        }
+      }
+    },
+    "Instrumental: this song has no lyrics.": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instrumental: ova pjesma nema tekst."
+          }
+        }
+      }
+    },
+    "Language": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jezik"
+          }
+        }
+      }
+    },
+    "Library": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biblioteka"
+          }
+        }
+      }
+    },
+    "Light": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Svijetla"
+          }
+        }
+      }
+    },
+    "Lime": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limeta"
+          }
+        }
+      }
+    },
+    "Live": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uživo"
+          }
+        }
+      }
+    },
+    "Looking for lyrics…": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tražim tekst…"
+          }
+        }
+      }
+    },
+    "Lyrics": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tekst"
+          }
+        }
+      }
+    },
+    "Mixcloud could not play this show": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mixcloud ne može pustiti ovu emisiju"
+          }
+        }
+      }
+    },
+    "Mixcloud is not responding": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mixcloud ne odgovara"
+          }
+        }
+      }
+    },
+    "Mixcloud isn't responding": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mixcloud ne odgovara"
+          }
+        }
+      }
+    },
+    "Mixcloud player could not be loaded": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mixcloud plejer se nije mogao učitati"
+          }
+        }
+      }
+    },
+    "More": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Više"
+          }
+        }
+      }
+    },
+    "Most played": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Najslušanije"
+          }
+        }
+      }
+    },
+    "Music sources": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Izvori muzike"
+          }
+        }
+      }
+    },
+    "My stations": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moje stanice"
+          }
+        }
+      }
+    },
+    "Name": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Naziv"
+          }
+        }
+      }
+    },
+    "New playlist": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nova plejlista"
+          }
+        }
+      }
+    },
+    "New playlist…": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nova plejlista…"
+          }
+        }
+      }
+    },
+    "Newest": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Najnovije"
+          }
+        }
+      }
+    },
+    "Next": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sljedeća"
+          }
+        }
+      }
+    },
+    "Night indigo": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noćni indigo"
+          }
+        }
+      }
+    },
+    "No lyrics for “%@” in LRCLIB.": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nema teksta za „%@” u bazi LRCLIB."
+          }
+        }
+      }
+    },
+    "No sets among the popular tracks. Try searching “set” or “mix”.": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Među popularnim nema setova. Probaj pretragu „set” ili „mix”."
+          }
+        }
+      }
+    },
+    "No stations for this selection.": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nema stanica za ovaj izbor."
+          }
+        }
+      }
+    },
+    "Not a Mixcloud link": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ovo nije Mixcloud link"
+          }
+        }
+      }
+    },
+    "Not responding": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ne odgovara"
+          }
+        }
+      }
+    },
+    "Nothing downloaded yet.": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Još ništa nije preuzeto."
+          }
+        }
+      }
+    },
+    "Nothing found.": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ništa nije pronađeno."
+          }
+        }
+      }
+    },
+    "Nothing here yet.": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ovdje još nema ničega."
+          }
+        }
+      }
+    },
+    "Nothing played yet.": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Još ništa nije puštano."
+          }
+        }
+      }
+    },
+    "Now playing": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sada svira"
+          }
+        }
+      }
+    },
+    "Now playing background": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pozadina ekrana Sada svira"
+          }
+        }
+      }
+    },
+    "Open on %@": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otvori na %@"
+          }
+        }
+      }
+    },
+    "Open on Audius": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otvori na Audiusu"
+          }
+        }
+      }
+    },
+    "Open player": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otvori plejer"
+          }
+        }
+      }
+    },
+    "Order": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redoslijed"
+          }
+        }
+      }
+    },
+    "Over 40,000 internet stations from the open radio-browser.info database": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preko 40.000 internet stanica iz otvorene baze radio-browser.info"
+          }
+        }
+      }
+    },
+    "Paste a link to a Mixcloud show, playlist or profile": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zalijepi link Mixcloud emisije, plejliste ili profila"
+          }
+        }
+      }
+    },
+    "Pause": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pauziraj"
+          }
+        }
+      }
+    },
+    "Pink": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roza"
+          }
+        }
+      }
+    },
+    "Plain": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obična"
+          }
+        }
+      }
+    },
+    "Play": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pusti"
+          }
+        }
+      }
+    },
+    "Play next": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pusti sljedeće"
+          }
+        }
+      }
+    },
+    "Playing from %@": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pušteno iz: %@"
+          }
+        }
+      }
+    },
+    "Playlists": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plejliste"
+          }
+        }
+      }
+    },
+    "Plays next": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Svira sljedeće"
+          }
+        }
+      }
+    },
+    "Popular this week on Audius": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Popularno ove sedmice na Audiusu"
+          }
+        }
+      }
+    },
+    "Previous": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prethodna"
+          }
+        }
+      }
+    },
+    "Queue": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Red"
+          }
+        }
+      }
+    },
+    "Radio": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Radio"
+          }
+        }
+      }
+    },
+    "Radio stations": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Radio stanice"
+          }
+        }
+      }
+    },
+    "Recently played": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nedavno slušano"
+          }
+        }
+      }
+    },
+    "Remove all downloads": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukloni sva preuzimanja"
+          }
+        }
+      }
+    },
+    "Remove all downloads from this phone?": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukloniti sva preuzimanja s ovog telefona?"
+          }
+        }
+      }
+    },
+    "Remove download": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukloni preuzimanje"
+          }
+        }
+      }
+    },
+    "Remove from favorites": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukloni iz omiljenih"
+          }
+        }
+      }
+    },
+    "Remove from my stations": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukloni iz mojih stanica"
+          }
+        }
+      }
+    },
+    "Rename": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preimenuj"
+          }
+        }
+      }
+    },
+    "Rename playlist": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preimenuj plejlistu"
+          }
+        }
+      }
+    },
+    "Repeat": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ponavljanje"
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sačuvaj"
+          }
+        }
+      }
+    },
+    "Save to my stations": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sačuvaj u moje stanice"
+          }
+        }
+      }
+    },
+    "Search": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pretraga"
+          }
+        }
+      }
+    },
+    "Sets & mixes": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Setovi i miksevi"
+          }
+        }
+      }
+    },
+    "Settings": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Postavke"
+          }
+        }
+      }
+    },
+    "Share": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podijeli"
+          }
+        }
+      }
+    },
+    "Show all %lld": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prikaži sve (%lld)"
+          }
+        }
+      }
+    },
+    "Shuffle": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nasumično"
+          }
+        }
+      }
+    },
+    "Sleep timer": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tajmer za spavanje"
+          }
+        }
+      }
+    },
+    "Smart playlists": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pametne plejliste"
+          }
+        }
+      }
+    },
+    "Songs": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pjesme"
+          }
+        }
+      }
+    },
+    "Songs you play the most": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pjesme koje najčešće puštaš"
+          }
+        }
+      }
+    },
+    "Songs, sets, artists, stations": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pjesme, setovi, izvođači, stanice"
+          }
+        }
+      }
+    },
+    "Source": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Izvor"
+          }
+        }
+      }
+    },
+    "Sources you turn off disappear from the menu, Search, Discover and Home. Songs you saved from them keep playing.": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Izvori koje isključiš nestaju iz menija, Pretrage, Otkrij i Početne. Pjesme koje si iz njih sačuvao i dalje sviraju."
+          }
+        }
+      }
+    },
+    "Station name": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Naziv stanice"
+          }
+        }
+      }
+    },
+    "Station website": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sajt stanice"
+          }
+        }
+      }
+    },
+    "Station “%@” isn't broadcasting right now.": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stanica „%@” trenutno ne emituje."
+          }
+        }
+      }
+    },
+    "Tap the heart on a song or set to keep it here.": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodirni srce na pjesmi ili setu da je sačuvaš ovdje."
+          }
+        }
+      }
+    },
+    "Tap the star on a station to keep it here.": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodirni zvjezdicu na stanici da je sačuvaš ovdje."
+          }
+        }
+      }
+    },
+    "Teal": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tirkizna"
+          }
+        }
+      }
+    },
+    "The radio database isn't responding": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baza radio stanica ne odgovara"
+          }
+        }
+      }
+    },
+    "Theme": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tema"
+          }
+        }
+      }
+    },
+    "This Mixcloud link doesn't exist or is private": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ovaj Mixcloud link ne postoji ili je privatan"
+          }
+        }
+      }
+    },
+    "This month": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ovog mjeseca"
+          }
+        }
+      }
+    },
+    "This playlist is empty.": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ova plejlista je prazna."
+          }
+        }
+      }
+    },
+    "This playlist was deleted.": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ova plejlista je obrisana."
+          }
+        }
+      }
+    },
+    "This week": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ove sedmice"
+          }
+        }
+      }
+    },
+    "This year": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ove godine"
+          }
+        }
+      }
+    },
+    "Today": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Danas"
+          }
+        }
+      }
+    },
+    "Try": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probaj"
+          }
+        }
+      }
+    },
+    "Try again": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokušaj ponovo"
+          }
+        }
+      }
+    },
+    "Tunes uses your iPhone's language. To choose another one just for Tunes, tap here and pick it under Language.": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tunes koristi jezik tvog iPhonea. Da izabereš drugi samo za Tunes, dodirni ovdje i izaberi ga pod Jezik."
+          }
+        }
+      }
+    },
+    "Turn off the timer": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Isključi tajmer"
+          }
+        }
+      }
+    },
+    "Turn sources back on in Settings.": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ponovo ih uključi u Postavkama."
+          }
+        }
+      }
+    },
+    "Up next": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slijedi"
+          }
+        }
+      }
+    },
+    "Violet": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ljubičasta"
+          }
+        }
+      }
+    },
+    "Waiting": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Čeka"
+          }
+        }
+      }
+    },
+    "Waiting to download": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Čeka preuzimanje"
+          }
+        }
+      }
+    },
+    "Whole world": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cijeli svijet"
+          }
+        }
+      }
+    },
+    "Yesterday": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jučer"
+          }
+        }
+      }
+    },
+    "hearthis.at isn't responding": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hearthis.at ne odgovara"
+          }
+        }
+      }
+    },
+    "“%@” can't be played.": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@” se ne može pustiti."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
