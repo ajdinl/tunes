@@ -7,6 +7,7 @@ struct NowPlayingView: View {
     @Environment(Player.self) private var player
     @Environment(Library.self) private var library
     @Environment(Appearance.self) private var appearance
+    @Environment(Router.self) private var router
     @State private var showsQueue = false
     @AppStorage("tunes.showsLyrics") private var showsLyrics = false
 
@@ -44,6 +45,19 @@ struct NowPlayingView: View {
             .animation(.easeInOut(duration: 0.25), value: showsLyrics)
             .presentationDragIndicator(.visible)
             .frame(minWidth: Platform.isMac ? 420 : nil, minHeight: Platform.isMac ? 700 : nil)
+            .overlay(alignment: .topLeading) {
+                // A Mac sheet has no swipe down: a close button (Esc and ⌘W work too).
+                if Platform.isMac {
+                    Button("Close", systemImage: "xmark") { router.showsNowPlaying = false }
+                        .labelStyle(.iconOnly)
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .hitTarget()
+                        .buttonStyle(.plain)
+                        .keyboardShortcut("w")
+                        .padding(12)
+                }
+            }
             .sheet(isPresented: $showsQueue) { QueueView() }
         }
     }
@@ -68,6 +82,8 @@ struct NowPlayingView: View {
                 .labelStyle(.iconOnly)
                 .font(.title2)
                 .foregroundStyle(.accent(when: saved, else: .secondary))
+                .hitTarget()
+                .buttonStyle(.plain)
             } else {
                 let favorite = library.isFavorite(track)
                 Button(favorite ? "Remove from favorites" : "Add to favorites", systemImage: favorite ? "heart.fill" : "heart") {
@@ -76,6 +92,8 @@ struct NowPlayingView: View {
                 .labelStyle(.iconOnly)
                 .font(.title2)
                 .foregroundStyle(.accent(when: favorite, else: .secondary))
+                .hitTarget()
+                .buttonStyle(.plain)
                 .symbolEffect(.bounce, value: favorite)
             }
         }
@@ -112,16 +130,20 @@ struct NowPlayingView: View {
             Spacer()
             Button("Lyrics", systemImage: showsLyrics ? "quote.bubble.fill" : "quote.bubble") { showsLyrics.toggle() }
                 .foregroundStyle(.accent(when: showsLyrics, else: .secondary))
+                .hitTarget()
                 .disabled(track.isLive)
                 .accessibilityAddTraits(showsLyrics ? .isSelected : [])
             Spacer()
             Button("Queue", systemImage: "list.bullet") { showsQueue = true }
+                .hitTarget()
             Spacer()
             Menu {
                 TrackMenu(track: track, showsQueueActions: false)
             } label: {
                 Label("More", systemImage: "ellipsis")
+                    .hitTarget()
             }
+            .menuIndicator(.hidden)
         }
         .labelStyle(.iconOnly)
         .font(.title3)
@@ -182,12 +204,14 @@ private struct SleepMenu: View {
         } label: {
             Label("Sleep timer", systemImage: player.sleep == nil ? "moon.zzz" : "moon.zzz.fill")
                 .foregroundStyle(.accent(when: player.sleep != nil, else: .secondary))
+                .hitTarget()
         }
+        .menuIndicator(.hidden)
     }
 }
 
 /// AirPlay and Bluetooth speakers.
-private struct RoutePicker: ViewRepresentable {
+struct RoutePicker: ViewRepresentable {
     let accent: Color
 
     #if os(iOS)

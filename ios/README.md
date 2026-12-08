@@ -8,7 +8,7 @@ Offline buffer: the song that plays and the next ones (two by default) are fetch
 
 Mixcloud plays through its official widget in a hidden web view, the same way the web app does; it is never downloaded or buffered. On the lock screen it shows the show's title, DJ and cover (set in the widget's Media Session, since iOS shows whatever plays the audio).
 
-**On the Mac** the tabs become a sidebar, the mini player sits along the bottom of the window, the menu bar has a small player, the Playback menu has ⌘P, ⌘→ and ⌘←, and the media keys work. Settings are also under ⌘,.
+**On the Mac** it is laid out like the web app on a computer (black, a sidebar with the places, the library and the playlists; a player bar along the bottom with the controls, position, lyrics, queue, AirPlay and volume), the menu bar has a small player, the Playback menu has ⌘P, ⌘→ and ⌘←, and the media keys work. Settings are also under ⌘,.
 
 **Not yet:** SoundCloud links, languages other than English and Bosnian, share links, moving data from the web app.
 

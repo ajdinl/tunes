@@ -114,7 +114,10 @@ final class Appearance {
     var colorScheme: ColorScheme { isLight ? .light : .dark }
     var background: Color { Color(theme.background) }
     /// Whether screens draw the theme's own background instead of the system one.
-    var paintsBackground: Bool { theme == .indigo }
+    /// (On the Mac always, as the web app does on a computer: the window's own gray is no theme.)
+    var paintsBackground: Bool { Platform.isMac || theme == .indigo }
+    /// The Mac's sidebar and player bar: a shade off the background.
+    var panel: Color { Color(theme.background.mixed(with: isLight ? .black : .white, 0.045)) }
 
     private var accentRGB: RGB {
         Palette.accent(accent, background: theme.background, light: isLight, cover: coverColor)
@@ -202,7 +205,7 @@ struct ThemedRows: ViewModifier {
     @Environment(Appearance.self) private var appearance
 
     func body(content: Content) -> some View {
-        content.listRowBackground(appearance.paintsBackground ? (grouped ? Color.white.opacity(0.07) : .clear) : nil)
+        content.listRowBackground(appearance.paintsBackground ? (grouped ? appearance.panel : .clear) : nil)
     }
 }
 

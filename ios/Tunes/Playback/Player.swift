@@ -42,6 +42,14 @@ final class Player {
     private(set) var shuffle: Bool
     private(set) var repeatMode: RepeatMode
     private(set) var sleep: SleepTimer?
+    /// The app's own volume, 0…1 (the Mac's player bar; the iPhone uses its buttons).
+    var volume: Double = UserDefaults.standard.object(forKey: Keys.volume) as? Double ?? 1 {
+        didSet {
+            av.volume = Float(volume)
+            mixcloud.volume = volume
+            UserDefaults.standard.set(volume, forKey: Keys.volume)
+        }
+    }
     /// A message for the user, shown as a toast.
     var message: String?
 
@@ -100,7 +108,8 @@ final class Player {
         setUpSystem()
         // UI tests check that music plays, not that the Mac running them hears it.
         av.isMuted = UITesting.isOn
-        mixcloud.isMuted = UITesting.isOn
+        av.volume = Float(volume)
+        mixcloud.volume = UITesting.isOn ? 0 : volume
         mixcloud.onEvent = { [weak self] event, seq in self?.onMixcloud(event, seq: seq) }
         timeObserver = av.addPeriodicTimeObserver(forInterval: CMTime(seconds: 0.5, preferredTimescale: 600), queue: .main) { @Sendable [weak self] time in
             MainActor.assumeIsolated { self?.onTime(time.seconds) }
@@ -515,6 +524,7 @@ final class Player {
         static let queue = "tunes.queue"
         static let shuffle = "tunes.shuffle"
         static let repeatMode = "tunes.repeat"
+        static let volume = "tunes.volume"
     }
 
     private struct Saved: Codable {

@@ -15,8 +15,11 @@ final class MixcloudPlayer: NSObject {
         case error(String)
     }
 
-    /// Plays at volume 0 (UI tests).
-    var isMuted = false
+    /// 0…1; applied to the show that plays and to the next ones.
+    var volume: Double = 1 {
+        // Before the page is there, the next `load` carries it.
+        didSet { if pageLoaded { webView.evaluateJavaScript("tunes.volume(\(volume))") } }
+    }
 
     /// Events from the widget, tagged with the `load` they belong to.
     var onEvent: ((Event, Int) -> Void)?
@@ -61,7 +64,7 @@ final class MixcloudPlayer: NSObject {
         ]
         sendNowPlaying()
         let key = URL(string: address)?.path() ?? ""
-        let call = "tunes.load(\(Self.json(key)), \(autoplay), \(at), \(seq), \(isMuted))"
+        let call = "tunes.load(\(Self.json(key)), \(autoplay), \(at), \(seq), \(volume))"
         run { [weak self] in self?.webView.evaluateJavaScript(call) }
         return seq
     }
@@ -155,7 +158,7 @@ final class MixcloudPlayer: NSObject {
     const post = (seq, type, extra = {}) => webkit.messageHandlers.mixcloud.postMessage({ seq, type, ...extra });
     const src = (key, autoplay) => 'https://player-widget.mixcloud.com/widget/iframe/?' + new URLSearchParams({
       feed: key, mini: '1', hide_cover: '1', hide_artwork: '1', autoplay: autoplay ? '1' : '0' });
-    let api = null, widget = null, current = 0, startAt = 0;
+    let api = null, widget = null, current = 0, startAt = 0, level = 1;
     function loadApi() {
       api ||= new Promise((resolve, reject) => {
         const s = document.createElement('script');
@@ -178,7 +181,7 @@ final class MixcloudPlayer: NSObject {
       w.events.error.on(() => post(current, 'error', { message: 'Mixcloud could not play this show' }));
     }
     window.tunes = {
-      async load(key, autoplay, at, seq, muted) {
+      async load(key, autoplay, at, seq, volume) {
         current = seq;
         startAt = at > 1 ? at : 0;
         try {
@@ -193,7 +196,8 @@ final class MixcloudPlayer: NSObject {
             await widget.load(key, autoplay);
           }
           if (seq !== current) return;
-          if (muted) await widget.setVolume(0);
+          level = volume;
+          if (level < 1) await widget.setVolume(level);
           post(seq, 'ready');
           if (autoplay) {
             await widget.play();
@@ -206,6 +210,7 @@ final class MixcloudPlayer: NSObject {
       play() { widget?.play(); },
       pause() { widget?.pause(); },
       seek(t) { widget?.seek(t); },
+      volume(v) { level = v; widget?.setVolume(v); },
     };
     </script>
     """

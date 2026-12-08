@@ -40,6 +40,15 @@ final class Router {
         Binding(get: { self.paths[tab] ?? [] }, set: { self.paths[tab] = $0 })
     }
 
+    /// Shows a tab from its first screen, or with one screen open (the Mac's sidebar).
+    func show(_ tab: AppTab, at route: Route? = nil) {
+        self.tab = tab
+        paths[tab] = route.map { [$0] } ?? []
+    }
+
+    /// The screen open at the bottom of a tab's stack.
+    func firstRoute(in tab: AppTab) -> Route? { paths[tab]?.first }
+
     /// Opens a screen in the current tab (closing the full-screen player first).
     func open(_ route: Route) {
         showsNowPlaying = false

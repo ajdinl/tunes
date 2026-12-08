@@ -429,6 +429,16 @@
         }
       }
     },
+    "Close": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zatvori"
+          }
+        }
+      }
+    },
     "Coral": {
       "localizations": {
         "bs": {

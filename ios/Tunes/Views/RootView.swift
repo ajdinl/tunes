@@ -11,77 +11,76 @@ struct RootView: View {
 
     var body: some View {
         @Bindable var router = router
+        shell
+            .sheet(isPresented: $router.showsNowPlaying) {
+                NowPlayingView()
+            }
+            .overlay(alignment: .top) { Toast() }
+            .modifier(NewPlaylistAlert())
+            .background { MixcloudHost(player: player.mixcloud).frame(width: 2, height: 2) }
+            .onChange(of: appearance.shows(.radio)) { _, shown in
+                if !shown && router.tab == .radio { router.tab = .home }
+            }
+            .task(id: CoverKey(cover: player.track?.cover, accent: appearance.accent, background: appearance.nowBackground)) {
+                await appearance.follow(cover: player.track?.cover)
+            }
+    }
+
+    /// Tabs with the mini player in the tab bar on the iPhone; on the Mac a sidebar and a player
+    /// bar along the bottom, like the web app on a computer.
+    @ViewBuilder
+    private var shell: some View {
+        #if os(iOS)
+        @Bindable var router = router
         TabView(selection: $router.tab) {
             Tab("Home", systemImage: "house", value: AppTab.home) {
-                TabStack(tab: .home) { HomeView() }
+                TabStack(tab: .home)
             }
             Tab("Discover", systemImage: "sparkles", value: AppTab.discover) {
-                TabStack(tab: .discover) { DiscoverView() }
+                TabStack(tab: .discover)
             }
             // Hidden rather than left out, so the tab keeps its place and comes back.
             Tab("Radio", systemImage: "dot.radiowaves.left.and.right", value: AppTab.radio) {
-                TabStack(tab: .radio) { RadioView() }
+                TabStack(tab: .radio)
             }
             .hidden(!appearance.shows(.radio))
             Tab("Library", systemImage: "music.note.house", value: AppTab.library) {
-                TabStack(tab: .library) { LibraryView() }
+                TabStack(tab: .library)
             }
             Tab(value: AppTab.search, role: .search) {
-                TabStack(tab: .search) { SearchView() }
+                TabStack(tab: .search)
             }
         }
-        .modifier(MiniPlayerPlacement(shows: player.track != nil))
-        .sheet(isPresented: $router.showsNowPlaying) {
-            NowPlayingView()
-        }
-        .overlay(alignment: .top) { Toast() }
-        .modifier(NewPlaylistAlert())
-        .background { MixcloudHost(player: player.mixcloud).frame(width: 2, height: 2) }
-        .onChange(of: appearance.shows(.radio)) { _, shown in
-            if !shown && router.tab == .radio { router.tab = .home }
-        }
-        .task(id: CoverKey(cover: player.track?.cover, accent: appearance.accent, background: appearance.nowBackground)) {
-            await appearance.follow(cover: player.track?.cover)
-        }
-    }
-}
-
-/// Where the mini player sits: in the tab bar on the iPhone, along the bottom of the window on
-/// the Mac (where the tabs become a sidebar).
-private struct MiniPlayerPlacement: ViewModifier {
-    let shows: Bool
-
-    func body(content: Content) -> some View {
-        #if os(iOS)
-        content
-            // UI tests look for tabs, so the bar never shrinks there.
-            .tabBarMinimizeBehavior(UITesting.isOn ? .never : .onScrollDown)
-            .tabViewBottomAccessory(isEnabled: shows) { MiniPlayer() }
+        // UI tests look for tabs, so the bar never shrinks there.
+        .tabBarMinimizeBehavior(UITesting.isOn ? .never : .onScrollDown)
+        .tabViewBottomAccessory(isEnabled: player.track != nil) { MiniPlayer() }
         #else
-        content
-            .tabViewStyle(.sidebarAdaptable)
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                if shows {
-                    MiniPlayer()
-                        .padding(.vertical, 10)
-                        .background(.bar)
-                }
-            }
+        MacShell()
         #endif
     }
 }
 
 /// A tab's navigation stack, with every screen a menu can open.
-private struct TabStack<Content: View>: View {
+struct TabStack: View {
     let tab: AppTab
-    @ViewBuilder let content: Content
     @Environment(Router.self) private var router
 
     var body: some View {
         NavigationStack(path: router.path(tab)) {
-            content
+            root
                 .themedScreen()
                 .navigationDestination(for: Route.self) { RouteView(route: $0).themedScreen() }
+        }
+    }
+
+    @ViewBuilder
+    private var root: some View {
+        switch tab {
+        case .home: HomeView()
+        case .discover: DiscoverView()
+        case .radio: RadioView()
+        case .library: LibraryView()
+        case .search: SearchView()
         }
     }
 }

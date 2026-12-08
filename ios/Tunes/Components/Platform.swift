@@ -42,6 +42,11 @@ extension View {
         #endif
     }
 
+    /// At least 44 × 44 points that take the tap or click, not just the icon (Apple's minimum).
+    func hitTarget() -> some View {
+        frame(minWidth: 44, minHeight: 44).contentShape(.rect)
+    }
+
     /// Rows that can always be dragged into a new order (the Mac lets them be dragged anyway).
     func alwaysEditing() -> some View {
         #if os(iOS)
