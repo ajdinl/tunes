@@ -1,21 +1,24 @@
 import AVFoundation
 import MediaPlayer
+import SwiftUI
 import TunesKit
-import UIKit
 
-// The system side of playback: the audio session (background audio, interruptions),
-// the lock screen, Control Center and CarPlay (MPNowPlayingInfoCenter, MPRemoteCommandCenter),
-// and the observers on the current AVPlayerItem.
+// The system side of playback: the audio session (background audio, interruptions; iPhone only),
+// the lock screen, Control Center, CarPlay and the Mac's media keys (MPNowPlayingInfoCenter,
+// MPRemoteCommandCenter), and the observers on the current AVPlayerItem.
 
 extension Player {
     func setUpSystem() {
+        #if os(iOS)
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
+        #endif
 
         statusObservation = av.observe(\.timeControlStatus, options: [.initial, .new]) { @Sendable [weak self] player, _ in
             let status = player.timeControlStatus
             Task { @MainActor in self?.onStatus(status) }
         }
 
+        #if os(iOS)
         interruptionObserver = NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { @Sendable [weak self] note in
             // A call or an alarm ended: continue if the system says so.
             guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
@@ -24,12 +27,15 @@ extension Player {
                   AVAudioSession.InterruptionOptions(rawValue: opts).contains(.shouldResume) else { return }
             Task { @MainActor in self?.resume() }
         }
+        #endif
 
         setUpRemoteCommands()
     }
 
     func startAudio() {
+        #if os(iOS)
         try? AVAudioSession.sharedInstance().setActive(true)
+        #endif
         av.play()
     }
 
@@ -64,6 +70,9 @@ extension Player {
     func updateNowPlaying() {
         guard let track else {
             MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+            #if os(macOS)
+            MPNowPlayingInfoCenter.default().playbackState = .stopped
+            #endif
             return
         }
         var info: [String: Any] = [
@@ -79,6 +88,10 @@ extension Player {
         if canSeek { info[MPMediaItemPropertyPlaybackDuration] = duration }
         if let artwork = nowPlaying.artwork(for: track) { info[MPMediaItemPropertyArtwork] = artwork }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+        #if os(macOS)
+        // The Mac shows the media controls and routes the media keys by this.
+        MPNowPlayingInfoCenter.default().playbackState = isPlaying ? .playing : .paused
+        #endif
     }
 
     // MARK: - The current item
@@ -149,7 +162,7 @@ final class StreamTitleReader: NSObject, AVPlayerItemMetadataOutputPushDelegate 
 /// The cover shown on the lock screen and in CarPlay.
 final class NowPlaying {
     private var trackID: String?
-    private var image: UIImage?
+    private var image: PlatformImage?
     private var task: Task<Void, Never>?
 
     func artwork(for track: Track) -> MPMediaItemArtwork? {
@@ -166,14 +179,16 @@ final class NowPlaying {
         guard let url = Media.imageURL(track.cover) else { return }
         task = Task {
             guard let (data, _) = try? await URLSession.shared.data(from: url), !Task.isCancelled,
-                  let image = UIImage(data: data) else { return }
+                  let image = PlatformImage(data: data) else { return }
             self.image = image
             done()
         }
     }
 
     // Built outside the main actor: MediaPlayer asks for the image on its own queue.
-    nonisolated private static func artwork(_ image: UIImage) -> MPMediaItemArtwork {
-        MPMediaItemArtwork(boundsSize: image.size) { @Sendable _ in image }
+    nonisolated private static func artwork(_ image: PlatformImage) -> MPMediaItemArtwork {
+        // Images are never changed once loaded (NSImage just isn't marked Sendable).
+        nonisolated(unsafe) let image = image
+        return MPMediaItemArtwork(boundsSize: image.size) { @Sendable _ in image }
     }
 }

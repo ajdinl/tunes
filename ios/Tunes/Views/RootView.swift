@@ -30,10 +30,7 @@ struct RootView: View {
                 TabStack(tab: .search) { SearchView() }
             }
         }
-        .tabBarMinimizeBehavior(.onScrollDown)
-        .tabViewBottomAccessory(isEnabled: player.track != nil) {
-            MiniPlayer()
-        }
+        .modifier(MiniPlayerPlacement(shows: player.track != nil))
         .sheet(isPresented: $router.showsNowPlaying) {
             NowPlayingView()
         }
@@ -46,6 +43,31 @@ struct RootView: View {
         .task(id: CoverKey(cover: player.track?.cover, accent: appearance.accent, background: appearance.nowBackground)) {
             await appearance.follow(cover: player.track?.cover)
         }
+    }
+}
+
+/// Where the mini player sits: in the tab bar on the iPhone, along the bottom of the window on
+/// the Mac (where the tabs become a sidebar).
+private struct MiniPlayerPlacement: ViewModifier {
+    let shows: Bool
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        content
+            // UI tests look for tabs, so the bar never shrinks there.
+            .tabBarMinimizeBehavior(UITesting.isOn ? .never : .onScrollDown)
+            .tabViewBottomAccessory(isEnabled: shows) { MiniPlayer() }
+        #else
+        content
+            .tabViewStyle(.sidebarAdaptable)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if shows {
+                    MiniPlayer()
+                        .padding(.vertical, 10)
+                        .background(.bar)
+                }
+            }
+        #endif
     }
 }
 

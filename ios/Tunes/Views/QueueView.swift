@@ -37,10 +37,12 @@ struct QueueView: View {
             }
             .listStyle(.plain)
             .navigationTitle("Queue")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineTitle()
             .toolbar {
+                #if os(iOS)
                 ToolbarItem(placement: .topBarLeading) { EditButton() }
-                ToolbarItem(placement: .topBarTrailing) {
+                #endif
+                ToolbarItem(placement: .confirmationAction) {
                     Button("Done", systemImage: "checkmark", role: .confirm) { dismiss() }
                 }
             }

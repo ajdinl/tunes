@@ -29,8 +29,8 @@ final class Player {
         case at(Date)
     }
 
-    private(set) var queue: [Track] = []
-    private(set) var index = -1
+    private(set) var queue: [Track] = [] { didSet { followBuffer() } }
+    private(set) var index = -1 { didSet { followBuffer() } }
     private(set) var context: PlayContext?
     /// Playing, or waiting for data to play.
     private(set) var isPlaying = false
@@ -71,6 +71,10 @@ final class Player {
     @ObservationIgnored private var mixcloudTrackID: String?
     @ObservationIgnored let library: Library
     @ObservationIgnored let downloads: Downloads
+    @ObservationIgnored let buffer: Buffer
+    /// Whether the current track plays from the network (so a kept copy can take over in a stall).
+    @ObservationIgnored private var streaming = false
+    @ObservationIgnored private var stallCheck: Task<Void, Never>?
     @ObservationIgnored var observers = ItemObservers()
     @ObservationIgnored let nowPlaying = NowPlaying()
     @ObservationIgnored var statusObservation: NSKeyValueObservation?
@@ -87,12 +91,16 @@ final class Player {
     @ObservationIgnored private var fade: Task<Void, Never>?
     @ObservationIgnored private var timeObserver: Any?
 
-    init(library: Library, downloads: Downloads) {
+    init(library: Library, downloads: Downloads, buffer: Buffer) {
         self.library = library
         self.downloads = downloads
+        self.buffer = buffer
         shuffle = UserDefaults.standard.bool(forKey: Keys.shuffle)
         repeatMode = UserDefaults.standard.string(forKey: Keys.repeatMode).flatMap(RepeatMode.init(rawValue:)) ?? .off
         setUpSystem()
+        // UI tests check that music plays, not that the Mac running them hears it.
+        av.isMuted = UITesting.isOn
+        mixcloud.isMuted = UITesting.isOn
         mixcloud.onEvent = { [weak self] event, seq in self?.onMixcloud(event, seq: seq) }
         timeObserver = av.addPeriodicTimeObserver(forInterval: CMTime(seconds: 0.5, preferredTimescale: 600), queue: .main) { @Sendable [weak self] time in
             MainActor.assumeIsolated { self?.onTime(time.seconds) }
@@ -219,13 +227,15 @@ final class Player {
             mixcloud.stop()
             mixcloudTrackID = nil
         }
-        // A downloaded copy plays without a connection.
-        guard let url = downloads.file(for: track) ?? Media.streamURL(track), Self.canPlay(track) else {
+        // A downloaded or buffered copy plays without a connection.
+        let kept = downloads.file(for: track) ?? buffer.file(for: track)
+        guard let url = kept ?? Media.streamURL(track), Self.canPlay(track) else {
             av.replaceCurrentItem(with: nil)
             observers.reset()
             fail(track)
             return
         }
+        streaming = kept == nil
         let item = AVPlayerItem(url: url)
         watch(item, seq: loadSeq)
         av.replaceCurrentItem(with: item)
@@ -372,10 +382,30 @@ final class Player {
         guard !playsOnMixcloud else { return }
         let playing = status != .paused
         isLoading = status == .waitingToPlayAtSpecifiedRate
+        stallCheck?.cancel()
+        if isLoading && streaming { stallCheck = Task { await takeOverStall(seq: loadSeq) } }
         if playing != isPlaying {
             isPlaying = playing
             updateNowPlaying()
         }
+    }
+
+    /// The stream stopped for a few seconds (the connection dropped): if the buffer has the
+    /// track by now, it goes on from the kept copy at the same second.
+    private func takeOverStall(seq: Int) async {
+        try? await Task.sleep(for: .seconds(3))
+        guard !Task.isCancelled, seq == loadSeq, streaming, av.timeControlStatus == .waitingToPlayAtSpecifiedRate,
+              let track, let file = buffer.file(for: track) else { return }
+        streaming = false
+        let item = AVPlayerItem(url: file)
+        watch(item, seq: seq)
+        av.replaceCurrentItem(with: item)
+        await av.seek(to: CMTime(seconds: time, preferredTimescale: 600))
+        av.play()
+    }
+
+    private func followBuffer() {
+        buffer.follow(queue: queue, index: index)
     }
 
     func onDuration(_ seconds: Double, seq: Int) {

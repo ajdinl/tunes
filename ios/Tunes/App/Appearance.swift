@@ -1,6 +1,6 @@
+import ImageIO
 import SwiftUI
 import TunesKit
-import UIKit
 
 /// How the app looks, with the web app's choices (`web/src/lib/look.ts`) and the same stored values:
 /// theme, accent color (a preset, a custom color or the playing cover's), the Now Playing background,
@@ -150,7 +150,8 @@ final class Appearance {
 
     private nonisolated static func vividColor(at url: URL) async -> RGB? {
         guard let (data, _) = try? await URLSession.shared.data(from: url),
-              let image = UIImage(data: data)?.cgImage else { return nil }
+              let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
         let side = 32
         var pixels = [UInt8](repeating: 0, count: side * side * 4)
         let drawn = pixels.withUnsafeMutableBytes { buffer in
@@ -178,7 +179,11 @@ struct ThemedScreen: ViewModifier {
         if appearance.paintsBackground {
             content
                 .scrollContentBackground(.hidden)
+                #if os(iOS)
                 .containerBackground(appearance.background, for: .navigation)
+                #else
+                .background(appearance.background)
+                #endif
         } else {
             content
         }

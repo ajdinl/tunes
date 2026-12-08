@@ -5,7 +5,13 @@ import TunesKit
 struct MiniPlayer: View {
     @Environment(Player.self) private var player
     @Environment(Router.self) private var router
+    #if os(iOS)
     @Environment(\.tabViewBottomAccessoryPlacement) private var placement
+    /// In the shrunk tab bar there is room for the title and play/pause only.
+    private var compact: Bool { placement == .inline }
+    #else
+    private let compact = false
+    #endif
 
     var body: some View {
         if let track = player.track {
@@ -15,7 +21,7 @@ struct MiniPlayer: View {
                     Text(player.streamTitle ?? track.title)
                         .font(.subheadline.weight(.semibold))
                         .lineLimit(1)
-                    if placement != .inline {
+                    if !compact {
                         Text(player.streamTitle == nil ? track.artistName : track.title)
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -23,8 +29,13 @@ struct MiniPlayer: View {
                     }
                 }
                 Spacer(minLength: 4)
+                if Platform.isMac {
+                    Button("Previous", systemImage: "backward.fill") { player.previous() }
+                        .labelStyle(.iconOnly)
+                        .font(.system(size: 18))
+                }
                 PlayPauseButton(size: 20)
-                if placement != .inline {
+                if !compact {
                     Button("Next", systemImage: "forward.fill") { player.next() }
                         .labelStyle(.iconOnly)
                         .font(.system(size: 18))

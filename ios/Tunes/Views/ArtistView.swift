@@ -30,7 +30,7 @@ struct ArtistView: View {
         }
         .listStyle(.plain)
         .navigationTitle(state.value?.artist.name ?? "")
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineTitle()
         .task(id: Key(sort: sort, attempt: attempt)) {
             await $state.load { [id, sort] in try await Audius.artist(id, sort: sort) }
         }

@@ -43,6 +43,7 @@ struct NowPlayingView: View {
             .background { Backdrop(address: track.cover) }
             .animation(.easeInOut(duration: 0.25), value: showsLyrics)
             .presentationDragIndicator(.visible)
+            .frame(minWidth: Platform.isMac ? 420 : nil, minHeight: Platform.isMac ? 700 : nil)
             .sheet(isPresented: $showsQueue) { QueueView() }
         }
     }
@@ -186,9 +187,10 @@ private struct SleepMenu: View {
 }
 
 /// AirPlay and Bluetooth speakers.
-private struct RoutePicker: UIViewRepresentable {
+private struct RoutePicker: ViewRepresentable {
     let accent: Color
 
+    #if os(iOS)
     func makeUIView(context: Context) -> AVRoutePickerView {
         let view = AVRoutePickerView()
         view.tintColor = .secondaryLabel
@@ -200,6 +202,19 @@ private struct RoutePicker: UIViewRepresentable {
     func updateUIView(_ uiView: AVRoutePickerView, context: Context) {
         uiView.activeTintColor = UIColor(accent)
     }
+    #else
+    func makeNSView(context: Context) -> AVRoutePickerView {
+        let view = AVRoutePickerView()
+        view.isRoutePickerButtonBordered = false
+        view.setRoutePickerButtonColor(.secondaryLabelColor, for: .normal)
+        view.setRoutePickerButtonColor(NSColor(accent), for: .active)
+        return view
+    }
+
+    func updateNSView(_ nsView: AVRoutePickerView, context: Context) {
+        nsView.setRoutePickerButtonColor(NSColor(accent), for: .active)
+    }
+    #endif
 }
 
 /// Behind the player, as chosen in Settings: the cover blurred, glows of its color, or the theme alone.

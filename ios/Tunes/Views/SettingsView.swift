@@ -1,8 +1,8 @@
 import SwiftUI
 import TunesKit
-import UIKit
 
-/// Theme, accent color, Now Playing background, music sources, Home sections and language.
+/// Theme, accent color, Now Playing background, music sources, Home sections, the offline
+/// buffer and language.
 struct SettingsView: View {
     @Environment(Appearance.self) private var appearance
     @Environment(\.openURL) private var openURL
@@ -61,6 +61,9 @@ struct SettingsView: View {
                     NavigationLink("Home screen") { HomeSectionsView().themedScreen() }
                 }
 
+                BufferSection()
+
+                #if os(iOS)
                 Section {
                     Button {
                         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
@@ -71,6 +74,7 @@ struct SettingsView: View {
                 } footer: {
                     Text("Tunes uses your iPhone's language. To choose another one just for Tunes, tap here and pick it under Language.")
                 }
+                #endif
             }
             .themedRows(grouped: true)
         }
@@ -160,9 +164,8 @@ private struct AccentGrid: View {
         Binding {
             appearance.accentColor
         } set: { color in
-            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-            guard UIColor(color).getRed(&r, green: &g, blue: &b, alpha: &a) else { return }
-            appearance.accent = RGB(r * 255, g * 255, b * 255).hex
+            let c = color.rgb
+            appearance.accent = RGB(c.r, c.g, c.b).hex
         }
     }
 }
@@ -186,7 +189,41 @@ private struct HomeSectionsView: View {
             }
             .themedRows(grouped: true)
         }
-        .environment(\.editMode, .constant(.active))
+        .alwaysEditing()
         .navigationTitle("Home screen")
+    }
+}
+
+/// The offline buffer: on or off, how many songs ahead, how much space, and emptying it.
+private struct BufferSection: View {
+    @Environment(Player.self) private var player
+
+    private static let limits = [500, 1000, 2000, 5000]
+
+    var body: some View {
+        @Bindable var buffer = player.buffer
+        Section {
+            Toggle("Keep the next songs on the phone", isOn: $buffer.settings.enabled)
+            if buffer.settings.enabled {
+                Stepper(value: $buffer.settings.ahead, in: 1...5) {
+                    LabeledContent("Songs to keep ahead", value: "\(buffer.settings.ahead)")
+                }
+                Picker("Space for the buffer", selection: $buffer.settings.limitMB) {
+                    ForEach(Self.limits, id: \.self) { Text(Self.size(Int64($0) * 1_000_000)).tag($0) }
+                }
+            }
+            LabeledContent("Used", value: Self.size(buffer.totalBytes))
+            if !buffer.entries.isEmpty {
+                Button("Empty the buffer", role: .destructive) { buffer.clear() }
+            }
+        } header: {
+            Text("Offline playback")
+        } footer: {
+            Text("The song that plays and the next ones are kept on the phone, so music goes on through a tunnel or a dropped connection. Songs you haven't played for 3 days are deleted automatically. Mixcloud plays only in its own player and is never kept.")
+        }
+    }
+
+    private static func size(_ bytes: Int64) -> String {
+        ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
     }
 }

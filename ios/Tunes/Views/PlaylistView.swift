@@ -34,7 +34,9 @@ struct PlaylistView: View {
             .listStyle(.plain)
             .navigationTitle(playlist.name)
             .toolbar {
+                #if os(iOS)
                 if !playlist.tracks.isEmpty { ToolbarItem { EditButton() } }
+                #endif
                 ToolbarItem {
                     Menu("More", systemImage: "ellipsis") {
                         DownloadAllButton(tracks: playlist.tracks)

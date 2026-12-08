@@ -675,6 +675,16 @@
         }
       }
     },
+    "Empty the buffer": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Isprazni buffer"
+          }
+        }
+      }
+    },
     "End of this song": {
       "localizations": {
         "bs": {
@@ -891,6 +901,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Instrumental: ova pjesma nema tekst."
+          }
+        }
+      }
+    },
+    "Keep the next songs on the phone": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Čuvaj sljedeće pjesme na telefonu"
           }
         }
       }
@@ -1185,6 +1205,16 @@
         }
       }
     },
+    "Nothing is playing.": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ništa ne svira."
+          }
+        }
+      }
+    },
     "Nothing played yet.": {
       "localizations": {
         "bs": {
@@ -1211,6 +1241,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pozadina ekrana Sada svira"
+          }
+        }
+      }
+    },
+    "Offline playback": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline slušanje"
           }
         }
       }
@@ -1325,6 +1365,16 @@
         }
       }
     },
+    "Playback": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reprodukcija"
+          }
+        }
+      }
+    },
     "Playing from %@": {
       "localizations": {
         "bs": {
@@ -1381,6 +1431,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Red"
+          }
+        }
+      }
+    },
+    "Quit": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zatvori"
           }
         }
       }
@@ -1555,6 +1615,16 @@
         }
       }
     },
+    "Show Tunes": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prikaži Tunes"
+          }
+        }
+      }
+    },
     "Show all %lld": {
       "localizations": {
         "bs": {
@@ -1605,6 +1675,16 @@
         }
       }
     },
+    "Songs to keep ahead": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koliko pjesama unaprijed"
+          }
+        }
+      }
+    },
     "Songs you play the most": {
       "localizations": {
         "bs": {
@@ -1641,6 +1721,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Izvori koje isključiš nestaju iz menija, Pretrage, Otkrij i Početne. Pjesme koje si iz njih sačuvao i dalje sviraju."
+          }
+        }
+      }
+    },
+    "Space for the buffer": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prostor za buffer"
           }
         }
       }
@@ -1711,6 +1801,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Baza radio stanica ne odgovara"
+          }
+        }
+      }
+    },
+    "The song that plays and the next ones are kept on the phone, so music goes on through a tunnel or a dropped connection. Songs you haven't played for 3 days are deleted automatically. Mixcloud plays only in its own player and is never kept.": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pjesma koja svira i sljedeće se čuvaju na telefonu, pa muzika ide dalje i kroz tunel ili kad nestane interneta. Pjesme koje nisu puštane 3 dana brišu se same. Mixcloud svira samo u svom playeru i nikad se ne čuva."
           }
         }
       }
@@ -1815,6 +1915,16 @@
         }
       }
     },
+    "Tunes": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tunes"
+          }
+        }
+      }
+    },
     "Tunes uses your iPhone's language. To choose another one just for Tunes, tap here and pick it under Language.": {
       "localizations": {
         "bs": {
@@ -1851,6 +1961,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Slijedi"
+          }
+        }
+      }
+    },
+    "Used": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zauzeto"
           }
         }
       }

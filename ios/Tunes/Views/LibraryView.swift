@@ -60,7 +60,7 @@ struct SettingsButton: ToolbarContent {
     @Environment(Router.self) private var router
 
     var body: some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItem(placement: .primaryAction) {
             Button("Settings", systemImage: "gearshape") { router.open(.settings) }
         }
     }

@@ -15,6 +15,9 @@ final class MixcloudPlayer: NSObject {
         case error(String)
     }
 
+    /// Plays at volume 0 (UI tests).
+    var isMuted = false
+
     /// Events from the widget, tagged with the `load` they belong to.
     var onEvent: ((Event, Int) -> Void)?
 
@@ -29,7 +32,9 @@ final class MixcloudPlayer: NSObject {
 
     override init() {
         let config = WKWebViewConfiguration()
+        #if os(iOS)
         config.allowsInlineMediaPlayback = true
+        #endif
         config.mediaTypesRequiringUserActionForPlayback = []
         config.allowsAirPlayForMediaPlayback = true
         webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 320, height: 120), configuration: config)
@@ -37,9 +42,11 @@ final class MixcloudPlayer: NSObject {
         config.userContentController.add(WeakHandler(self), name: "mixcloud")
         config.userContentController.addUserScript(WKUserScript(source: Self.widgetScript, injectionTime: .atDocumentStart, forMainFrameOnly: false))
         webView.navigationDelegate = self
+        #if os(iOS)
         webView.isOpaque = false
         webView.backgroundColor = .clear
         webView.scrollView.isScrollEnabled = false
+        #endif
         webView.loadHTMLString(Self.page, baseURL: URL(string: "https://localhost/"))
     }
 
@@ -54,7 +61,7 @@ final class MixcloudPlayer: NSObject {
         ]
         sendNowPlaying()
         let key = URL(string: address)?.path() ?? ""
-        let call = "tunes.load(\(Self.json(key)), \(autoplay), \(at), \(seq))"
+        let call = "tunes.load(\(Self.json(key)), \(autoplay), \(at), \(seq), \(isMuted))"
         run { [weak self] in self?.webView.evaluateJavaScript(call) }
         return seq
     }
@@ -171,7 +178,7 @@ final class MixcloudPlayer: NSObject {
       w.events.error.on(() => post(current, 'error', { message: 'Mixcloud could not play this show' }));
     }
     window.tunes = {
-      async load(key, autoplay, at, seq) {
+      async load(key, autoplay, at, seq, muted) {
         current = seq;
         startAt = at > 1 ? at : 0;
         try {
@@ -186,6 +193,7 @@ final class MixcloudPlayer: NSObject {
             await widget.load(key, autoplay);
           }
           if (seq !== current) return;
+          if (muted) await widget.setVolume(0);
           post(seq, 'ready');
           if (autoplay) {
             await widget.play();
@@ -224,18 +232,31 @@ private final class WeakHandler: NSObject, WKScriptMessageHandler {
 
 /// Puts the Mixcloud web view in the window (web views outside a window don't play),
 /// tiny and see-through, behind everything.
-struct MixcloudHost: UIViewRepresentable {
+struct MixcloudHost: ViewRepresentable {
     let player: MixcloudPlayer
 
-    func makeUIView(context: Context) -> UIView {
-        let host = UIView(frame: CGRect(x: 0, y: 0, width: 2, height: 2))
+    private func makeHost() -> PlatformView {
+        let host = PlatformView(frame: CGRect(x: 0, y: 0, width: 2, height: 2))
+        #if os(iOS)
         host.clipsToBounds = true
         host.alpha = 0.02
         host.isUserInteractionEnabled = false
         host.accessibilityElementsHidden = true
+        #else
+        host.wantsLayer = true
+        host.layer?.masksToBounds = true
+        host.alphaValue = 0.02
+        host.setAccessibilityElement(false)
+        #endif
         host.addSubview(player.webView)
         return host
     }
 
+    #if os(iOS)
+    func makeUIView(context: Context) -> UIView { makeHost() }
     func updateUIView(_ uiView: UIView, context: Context) {}
+    #else
+    func makeNSView(context: Context) -> NSView { makeHost() }
+    func updateNSView(_ nsView: NSView, context: Context) {}
+    #endif
 }

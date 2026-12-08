@@ -52,8 +52,7 @@ struct SearchView: View {
         }
         .listStyle(.plain)
         .navigationTitle("Search")
-        // Always under the title: at the bottom, the field gives way to the mini player.
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Songs, sets, artists, stations")
+        .searchField(text: $query, prompt: "Songs, sets, artists, stations")
         .autocorrectionDisabled()
         .onChange(of: categories) { _, shown in
             if !shown.contains(category) { category = .all }
