@@ -9,6 +9,8 @@ import WebKit
 final class MixcloudPlayer: NSObject {
     enum Event {
         case ready, play, pause, buffering, ended
+        /// The lock screen's next and previous buttons.
+        case next, previous
         case progress(position: Double, duration: Double)
         case error(String)
     }
@@ -20,6 +22,10 @@ final class MixcloudPlayer: NSObject {
     private var seq = 0
     private var pageLoaded = false
     private var pending: (() -> Void)?
+    /// The widget's own frame, where its audio plays.
+    private var widgetFrame: WKFrameInfo?
+    /// What the lock screen shows for the current show.
+    private var nowPlaying: [String: Any] = [:]
 
     override init() {
         let config = WKWebViewConfiguration()
@@ -29,6 +35,7 @@ final class MixcloudPlayer: NSObject {
         webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 320, height: 120), configuration: config)
         super.init()
         config.userContentController.add(WeakHandler(self), name: "mixcloud")
+        config.userContentController.addUserScript(WKUserScript(source: Self.widgetScript, injectionTime: .atDocumentStart, forMainFrameOnly: false))
         webView.navigationDelegate = self
         webView.isOpaque = false
         webView.backgroundColor = .clear
@@ -37,8 +44,15 @@ final class MixcloudPlayer: NSObject {
     }
 
     /// Loads a show (by its www.mixcloud.com address) and plays it from `at` seconds.
-    func load(_ address: String, autoplay: Bool, at: Double) -> Int {
+    /// `track` is what the lock screen shows while it plays.
+    func load(_ address: String, autoplay: Bool, at: Double, track: Track) -> Int {
         seq += 1
+        nowPlaying = [
+            "title": track.title,
+            "artist": track.artistName,
+            "artwork": Media.imageURL(track.cover).map { [["src": $0.absoluteString, "sizes": "600x600"]] } ?? [],
+        ]
+        sendNowPlaying()
         let key = URL(string: address)?.path() ?? ""
         let call = "tunes.load(\(Self.json(key)), \(autoplay), \(at), \(seq))"
         run { [weak self] in self?.webView.evaluateJavaScript(call) }
@@ -55,13 +69,32 @@ final class MixcloudPlayer: NSObject {
         pause()
     }
 
+    /// iOS shows the lock screen info of whatever plays the audio, here the widget's frame,
+    /// so the show's title, DJ and cover go into that frame's Media Session.
+    private func sendNowPlaying() {
+        guard let widgetFrame, let data = try? JSONSerialization.data(withJSONObject: nowPlaying),
+              let json = String(data: data, encoding: .utf8) else { return }
+        webView.evaluateJavaScript("window.tunesNowPlaying?.(\(json))", in: widgetFrame, in: .page)
+    }
+
     private func run(_ call: @escaping () -> Void) {
         if pageLoaded { call() } else { pending = call }
     }
 
-    fileprivate func receive(_ body: Any) {
-        guard let message = body as? [String: Any], let type = message["type"] as? String,
-              let tag = message["seq"] as? Int, tag == seq else { return }
+    fileprivate func receive(_ message: WKScriptMessage) {
+        guard let body = message.body as? [String: Any], let type = body["type"] as? String else { return }
+        switch type {
+        case "frame":
+            widgetFrame = message.frameInfo
+            sendNowPlaying()
+        case "next": onEvent?(.next, seq)
+        case "previous": onEvent?(.previous, seq)
+        default: receive(body, type: type)
+        }
+    }
+
+    private func receive(_ message: [String: Any], type: String) {
+        guard let tag = message["seq"] as? Int, tag == seq else { return }
         let event: Event? = switch type {
         case "ready": .ready
         case "play": .play
@@ -78,6 +111,33 @@ final class MixcloudPlayer: NSObject {
     private static func json(_ s: String) -> String {
         (try? String(data: JSONEncoder().encode(s), encoding: .utf8)) ?? "\"\""
     }
+
+    /// Runs in every frame; in the widget's frame it keeps our title, DJ and cover in the Media
+    /// Session (the widget would show just "Mixcloud") and sends next/previous to the app.
+    private static let widgetScript = """
+    (() => {
+      if (location.hostname !== 'player-widget.mixcloud.com' || !('mediaSession' in navigator)) return;
+      let ours = null;
+      const apply = () => {
+        if (ours && navigator.mediaSession.metadata !== ours) navigator.mediaSession.metadata = ours;
+      };
+      window.tunesNowPlaying = (meta) => {
+        try { ours = new MediaMetadata(meta); } catch (e) { ours = null; }
+        apply();
+      };
+      const send = (type) => webkit.messageHandlers.mixcloud.postMessage({ type });
+      const handle = () => {
+        apply();
+        for (const [action, type] of [['nexttrack', 'next'], ['previoustrack', 'previous']]) {
+          try { navigator.mediaSession.setActionHandler(action, () => send(type)); } catch (e) {}
+        }
+      };
+      document.addEventListener('play', handle, true);
+      document.addEventListener('playing', apply, true);
+      setInterval(apply, 2000);
+      send('frame');
+    })();
+    """
 
     private static let page = """
     <!doctype html>
@@ -158,7 +218,7 @@ private final class WeakHandler: NSObject, WKScriptMessageHandler {
     init(_ target: MixcloudPlayer) { self.target = target }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-        target?.receive(message.body)
+        target?.receive(message)
     }
 }
 
