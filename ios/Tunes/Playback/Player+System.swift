@@ -187,8 +187,10 @@ final class NowPlaying {
 
     // Built outside the main actor: MediaPlayer asks for the image on its own queue.
     nonisolated private static func artwork(_ image: PlatformImage) -> MPMediaItemArtwork {
+        #if os(macOS)
         // Images are never changed once loaded (NSImage just isn't marked Sendable).
         nonisolated(unsafe) let image = image
+        #endif
         return MPMediaItemArtwork(boundsSize: image.size) { @Sendable _ in image }
     }
 }

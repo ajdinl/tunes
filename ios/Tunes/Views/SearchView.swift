@@ -2,12 +2,13 @@ import SwiftUI
 import TunesKit
 
 /// Searches Audius, hearthis.at, Mixcloud and radio stations at once; a category narrows it
-/// down. A pasted Mixcloud link opens that show, playlist or profile instead.
+/// down, and SoundCloud's own website searches there. A pasted Mixcloud or SoundCloud link
+/// opens that show, track, set, playlist or profile instead.
 struct SearchView: View {
     @State private var query = ""
     @State private var category = SearchResults.Category.all
     @State private var state: Loadable<SearchResults>?
-    @State private var link: Loadable<MixcloudLink>?
+    @State private var link: Loadable<PastedLink>?
     @State private var attempt = 0
     @Environment(Appearance.self) private var appearance
 
@@ -26,14 +27,18 @@ struct SearchView: View {
             Group {
                 Chips(options: categories.map { Chips<SearchResults.Category>.Option(value: $0, label: LocalizedStringKey($0.name)) }, selection: $category)
                 if q.isEmpty {
-                    Section("Try") {
+                    Section {
                         ForEach(Self.hints, id: \.self) { hint in
                             Button(hint, systemImage: "magnifyingglass") { query = hint }
                                 .foregroundStyle(.primary)
                         }
+                    } header: {
+                        Text("Try")
+                    } footer: {
+                        Text("You can also paste a SoundCloud or Mixcloud link to a song, set, playlist or artist.")
                     }
                 } else if let link {
-                    LoadableRows(state: link, failure: "Mixcloud isn't responding", retry: { attempt += 1 }) { found in
+                    LoadableRows(state: link, failure: "This link can't be opened", retry: { attempt += 1 }) { found in
                         let tracks = found.tracks
                         Section {
                             if tracks.count > 1 { PlayAllRow(tracks: tracks, context: found.name) }
@@ -43,6 +48,9 @@ struct SearchView: View {
                         }
                     }
                 } else if let state {
+                    NavigationLink(value: Route.soundcloud(query: q)) {
+                        Label("Search SoundCloud for “\(q)”", systemImage: "cloud")
+                    }
                     LoadableRows(state: state, retry: { attempt += 1 }) { results in
                         ResultSections(results: results, kind: category.kind, shortLists: category == .all)
                     }
@@ -59,11 +67,15 @@ struct SearchView: View {
         }
         .task(id: Key(query: q, category: category, hidden: appearance.hidden, attempt: attempt)) {
             guard !q.isEmpty else { state = nil; link = nil; return }
-            if let address = Mixcloud.find(in: q) {
+            if let pasted = PastedLink.find(in: q) {
                 state = nil
                 link = .loading
-                do { link = .loaded(try await Mixcloud.resolve(address)) }
-                catch { if !Task.isCancelled { link = .failed(error.userMessage) } }
+                do {
+                    let found = try await pasted()
+                    if !Task.isCancelled { link = .loaded(found) }
+                } catch {
+                    if !Task.isCancelled { link = .failed(error.userMessage) }
+                }
                 return
             }
             link = nil
@@ -73,6 +85,30 @@ struct SearchView: View {
             let results = await SearchResults.run(q, category: category, hidden: appearance.hidden)
             if !Task.isCancelled { state = .loaded(results) }
         }
+    }
+}
+
+/// A Mixcloud show, playlist or profile, or a SoundCloud track, set or profile, pasted into
+/// the search field.
+struct PastedLink: Sendable {
+    let name: String
+    let tracks: [Track]
+
+    /// How to open the link in this text, if there is one.
+    static func find(in text: String) -> (@Sendable () async throws -> PastedLink)? {
+        if let address = Mixcloud.find(in: text) {
+            return {
+                let found = try await Mixcloud.resolve(address)
+                return PastedLink(name: found.name, tracks: found.tracks)
+            }
+        }
+        if let address = SoundCloud.find(in: text) {
+            return {
+                let track = try await SoundCloud.resolve(address)
+                return PastedLink(name: track.artistName.isEmpty ? "SoundCloud" : track.artistName, tracks: [track])
+            }
+        }
+        return nil
     }
 }
 

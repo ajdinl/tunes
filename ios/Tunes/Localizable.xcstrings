@@ -915,6 +915,16 @@
         }
       }
     },
+    "Invalid address": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neispravna adresa"
+          }
+        }
+      }
+    },
     "Keep the next songs on the phone": {
       "localizations": {
         "bs": {
@@ -1175,6 +1185,16 @@
         }
       }
     },
+    "Not a SoundCloud link": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ovo nije SoundCloud link"
+          }
+        }
+      }
+    },
     "Not responding": {
       "localizations": {
         "bs": {
@@ -1325,6 +1345,16 @@
         }
       }
     },
+    "Paste a link to a SoundCloud track, set or artist": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zalijepi link SoundCloud pjesme, seta ili izvođača"
+          }
+        }
+      }
+    },
     "Pause": {
       "localizations": {
         "bs": {
@@ -1361,6 +1391,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pusti"
+          }
+        }
+      }
+    },
+    "Play in Tunes": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pusti u Tunesu"
           }
         }
       }
@@ -1595,6 +1635,16 @@
         }
       }
     },
+    "Search SoundCloud for “%@”": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traži „%@” na SoundCloudu"
+          }
+        }
+      }
+    },
     "Sets & mixes": {
       "localizations": {
         "bs": {
@@ -1711,6 +1761,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pjesme, setovi, izvođači, stanice"
+          }
+        }
+      }
+    },
+    "SoundCloud is not responding": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SoundCloud ne odgovara"
           }
         }
       }
@@ -1841,6 +1901,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ovaj Mixcloud link ne postoji ili je privatan"
+          }
+        }
+      }
+    },
+    "This SoundCloud link doesn't exist or is private": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ovaj SoundCloud link ne postoji ili je privatan"
+          }
+        }
+      }
+    },
+    "This link can't be opened": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ovaj link se ne može otvoriti"
           }
         }
       }
@@ -2031,6 +2111,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Jučer"
+          }
+        }
+      }
+    },
+    "You can also paste a SoundCloud or Mixcloud link to a song, set, playlist or artist.": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Možeš zalijepiti i SoundCloud ili Mixcloud link pjesme, seta, plejliste ili izvođača."
           }
         }
       }

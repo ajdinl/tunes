@@ -46,7 +46,7 @@ final class Player {
     var volume: Double = UserDefaults.standard.object(forKey: Keys.volume) as? Double ?? 1 {
         didSet {
             av.volume = Float(volume)
-            mixcloud.volume = volume
+            for widget in widgets { widget.volume = volume }
             UserDefaults.standard.set(volume, forKey: Keys.volume)
         }
     }
@@ -62,21 +62,33 @@ final class Player {
 
     var canSeek: Bool { track?.isLive == false && duration.isFinite && duration > 0 }
 
-    /// Whether the current track plays in the Mixcloud player.
-    private var playsOnMixcloud: Bool { track?.sourceKind == .mixcloud }
+    /// The embedded player the current track plays in (Mixcloud, SoundCloud), nil for `av`.
+    private var currentWidget: WidgetPlayer? { track.flatMap(widget(for:)) }
 
-    /// Tracks this app can play (SoundCloud links need SoundCloud's player, files a computer).
+    private func widget(for track: Track) -> WidgetPlayer? {
+        switch track.sourceKind {
+        case .mixcloud: mixcloud
+        case .soundcloud: soundcloud
+        default: nil
+        }
+    }
+
+    /// Tracks this app can play (files on a computer can't).
     static func canPlay(_ track: Track) -> Bool {
-        track.sourceKind != .soundcloud && track.sourceKind != .local
+        track.sourceKind != .local
     }
     var upNext: ArraySlice<Track> { queue.indices.contains(index + 1) ? queue[(index + 1)...] : [] }
 
     @ObservationIgnored let av = AVPlayer()
-    /// Mixcloud shows play in Mixcloud's own player instead of `av`.
-    @ObservationIgnored let mixcloud = MixcloudPlayer()
-    @ObservationIgnored private var mixcloudSeq = 0
-    /// The track the Mixcloud player has loaded (nothing after a restart until Play).
-    @ObservationIgnored private var mixcloudTrackID: String?
+    /// Mixcloud shows and SoundCloud links play in the services' own players instead of `av`.
+    @ObservationIgnored let mixcloud = WidgetPlayer(.mixcloud)
+    @ObservationIgnored let soundcloud = WidgetPlayer(.soundcloud)
+    var widgets: [WidgetPlayer] { [mixcloud, soundcloud] }
+    /// The widget that has a track loaded, which track, and the load its events belong to
+    /// (nothing after a restart until Play).
+    @ObservationIgnored private var loadedWidget: WidgetPlayer?
+    @ObservationIgnored private var widgetTrackID: String?
+    @ObservationIgnored private var widgetSeq = 0
     @ObservationIgnored let library: Library
     @ObservationIgnored let downloads: Downloads
     @ObservationIgnored let buffer: Buffer
@@ -109,8 +121,10 @@ final class Player {
         // UI tests check that music plays, not that the Mac running them hears it.
         av.isMuted = UITesting.isOn
         av.volume = Float(volume)
-        mixcloud.volume = UITesting.isOn ? 0 : volume
-        mixcloud.onEvent = { [weak self] event, seq in self?.onMixcloud(event, seq: seq) }
+        for widget in widgets {
+            widget.volume = UITesting.isOn ? 0 : volume
+            widget.onEvent = { [weak self] widget, event, seq in self?.onWidget(event, seq: seq, from: widget) }
+        }
         timeObserver = av.addPeriodicTimeObserver(forInterval: CMTime(seconds: 0.5, preferredTimescale: 600), queue: .main) { @Sendable [weak self] time in
             MainActor.assumeIsolated { self?.onTime(time.seconds) }
         }
@@ -222,19 +236,22 @@ final class Player {
         time = start
         loadedDuration = 0
         streamTitle = nil
-        if track.sourceKind == .mixcloud {
+        if let widget = widget(for: track) {
             av.replaceCurrentItem(with: nil)
             observers.reset()
+            if loadedWidget !== widget { loadedWidget?.stop() }
             isLoading = autoplay
             if autoplay { startAudio() }
-            mixcloudSeq = mixcloud.load(track.stream ?? "", autoplay: autoplay, at: start, track: track)
-            mixcloudTrackID = track.id
+            widgetSeq = widget.load(track.stream ?? "", autoplay: autoplay, at: start, track: track)
+            loadedWidget = widget
+            widgetTrackID = track.id
             finishLoad(track)
             return
         }
-        if mixcloudTrackID != nil {
-            mixcloud.stop()
-            mixcloudTrackID = nil
+        if let loadedWidget {
+            loadedWidget.stop()
+            self.loadedWidget = nil
+            widgetTrackID = nil
         }
         // A downloaded or buffered copy plays without a connection.
         let kept = downloads.file(for: track) ?? buffer.file(for: track)
@@ -276,10 +293,10 @@ final class Player {
             return
         }
         stopFade()
-        if playsOnMixcloud {
-            if mixcloudTrackID == track.id {
+        if let widget = currentWidget {
+            if loadedWidget === widget && widgetTrackID == track.id {
                 startAudio()
-                mixcloud.play()
+                widget.play()
             } else {
                 load(index, autoplay: true, at: time)
             }
@@ -296,7 +313,7 @@ final class Player {
 
     func pause() {
         stopFade()
-        if playsOnMixcloud { mixcloud.pause() } else { av.pause() }
+        if let widget = currentWidget { widget.pause() } else { av.pause() }
         persist()
     }
 
@@ -324,8 +341,8 @@ final class Player {
         let target = max(0, min(seconds, duration - 0.25))
         time = target
         lastTime = target
-        if playsOnMixcloud {
-            mixcloud.seek(to: target)
+        if let widget = currentWidget {
+            widget.seek(to: target)
             updateNowPlaying()
             return
         }
@@ -347,8 +364,8 @@ final class Player {
     /// The music fades out over a few seconds, then pauses.
     private func fadeOutAndStop() {
         sleep = nil
-        // Mixcloud's player has its own volume, out of reach here.
-        if playsOnMixcloud { pause(); return }
+        // An embedded player's volume can't be faded smoothly from here.
+        if currentWidget != nil { pause(); return }
         fade?.cancel()
         fade = Task {
             let steps = 50
@@ -388,7 +405,7 @@ final class Player {
     }
 
     func onStatus(_ status: AVPlayer.TimeControlStatus) {
-        guard !playsOnMixcloud else { return }
+        guard currentWidget == nil else { return }
         let playing = status != .paused
         isLoading = status == .waitingToPlayAtSpecifiedRate
         stallCheck?.cancel()
@@ -423,8 +440,8 @@ final class Player {
         updateNowPlaying()
     }
 
-    private func onMixcloud(_ event: MixcloudPlayer.Event, seq: Int) {
-        guard seq == mixcloudSeq, playsOnMixcloud, let track else { return }
+    private func onWidget(_ event: WidgetPlayer.Event, seq: Int, from widget: WidgetPlayer) {
+        guard widget === loadedWidget, seq == widgetSeq, widget === currentWidget, let track else { return }
         switch event {
         case .ready:
             break
@@ -449,6 +466,12 @@ final class Player {
             next()
         case .previous:
             previous()
+        case .sound(let title, let artist):
+            // A set or profile plays song after song; a single track is the song itself.
+            guard track.kind != "track", !title.isEmpty else { break }
+            streamTitle = artist.isEmpty || artist == track.artist ? title : "\(artist) – \(title)"
+            widget.describe(title: streamTitle ?? title, artist: track.title, cover: track.cover)
+            updateNowPlaying()
         case .error:
             isLoading = false
             setPlaying(false)
@@ -476,7 +499,7 @@ final class Player {
             return
         }
         if repeatMode == .one {
-            if playsOnMixcloud { load(index, autoplay: true); return }
+            if currentWidget != nil { load(index, autoplay: true); return }
             seek(to: 0)
             av.play()
             return
@@ -548,8 +571,8 @@ final class Player {
         queue = saved.queue
         context = saved.context
         let track = saved.queue[saved.index]
-        if track.isLive || track.sourceKind == .mixcloud {
-            // Stations and Mixcloud shows start only on Play.
+        if track.isLive || widget(for: track) != nil {
+            // Stations and embedded players start only on Play.
             index = saved.index
             time = track.isLive ? 0 : saved.time
             nowPlaying.loadArtwork(for: track) { [weak self] in self?.updateNowPlaying() }

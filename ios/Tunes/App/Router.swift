@@ -16,6 +16,8 @@ enum Route: Hashable {
     case downloads
     case settings
     case tracks(TrackPage)
+    /// SoundCloud's website, searching for this.
+    case soundcloud(query: String)
 }
 
 /// A titled list of tracks ("Show all" in Search).
@@ -44,6 +46,11 @@ final class Router {
     func show(_ tab: AppTab, at route: Route? = nil) {
         self.tab = tab
         paths[tab] = route.map { [$0] } ?? []
+    }
+
+    /// Whether the current tab shows a website, which needs the whole screen.
+    var showsWebsite: Bool {
+        if case .soundcloud = paths[tab]?.last { true } else { false }
     }
 
     /// The screen open at the bottom of a tab's stack.

@@ -2,15 +2,15 @@
 
 A native SwiftUI version of Tunes for iOS 26.1+ and macOS 26+ (one app, one code base). Like the [phone-only web version](https://ajdinl.github.io/tunes/), it needs no computer or server: it talks to the free sources directly and keeps everything on the phone.
 
-**In this version:** Audius, hearthis.at, Mixcloud and internet radio (radio-browser.info, featured stations, live song titles); one search across all of them with categories (songs, sets & mixes, artists, stations), where a pasted Mixcloud link opens the show, playlist or profile; Discover with genres and periods; Audius artist pages; favorites, saved stations, history (once per day with how many times), playlists (rename, reorder, delete), smart playlists; downloads of songs, sets and whole playlists for listening without a connection (not Mixcloud, and on hearthis.at only where the DJ allows it); lyrics from LRCLIB in Now Playing (synced lines follow the music, tap one to jump there); Settings with the web app's look: theme (black, night indigo, light), accent color (eight presets, a custom color, or the playing cover's color), Now Playing background (blurred cover, cover colors, plain), music sources you can turn off, and which Home sections show in what order; English and Bosnian (follows the phone's language, or Settings → Tunes → Language); a queue you can reorder; shuffle and repeat; sleep timer; AirPlay. Music keeps playing with the screen locked, and the lock screen, Control Center and CarPlay show the song with previous/next.
+**In this version:** Audius, hearthis.at, Mixcloud, SoundCloud links and internet radio (radio-browser.info, featured stations, live song titles); one search across all of them with categories (songs, sets & mixes, artists, stations), where a pasted Mixcloud or SoundCloud link opens the show, track, set, playlist or profile, and "Search SoundCloud" opens SoundCloud's website inside the app with a Play in Tunes button on track, set and profile pages; Discover with genres and periods; Audius artist pages; favorites, saved stations, history (once per day with how many times), playlists (rename, reorder, delete), smart playlists; downloads of songs, sets and whole playlists for listening without a connection (not Mixcloud, and on hearthis.at only where the DJ allows it); lyrics from LRCLIB in Now Playing (synced lines follow the music, tap one to jump there); Settings with the web app's look: theme (black, night indigo, light), accent color (eight presets, a custom color, or the playing cover's color), Now Playing background (blurred cover, cover colors, plain), music sources you can turn off, and which Home sections show in what order; English and Bosnian (follows the phone's language, or Settings → Tunes → Language); a queue you can reorder; shuffle and repeat; sleep timer; AirPlay. Music keeps playing with the screen locked, and the lock screen, Control Center and CarPlay show the song with previous/next.
 
 Offline buffer: the song that plays and the next ones (two by default) are fetched to the device, and a stalled stream goes on from that copy at the same second. It cleans itself: songs not played for 3 days go, and over its size (2 GB by default) the ones used longest ago go first; it lives in Caches, which the system may also empty. Settings → Offline playback.
 
-Mixcloud plays through its official widget in a hidden web view, the same way the web app does; it is never downloaded or buffered. On the lock screen it shows the show's title, DJ and cover (set in the widget's Media Session, since iOS shows whatever plays the audio).
+Mixcloud and SoundCloud play through their official widgets in hidden web views (`WidgetPlayer`, one page per service in `Widgets.swift`), the same way the web app does; they are never downloaded or buffered. On the lock screen they show the title, artist and cover (set in the widget's Media Session, since iOS shows whatever plays the audio); inside a SoundCloud set or profile, the song playing now. SoundCloud's search API needs a paid key, so searching there happens on SoundCloud's own website (a `WebPage`); the site and Tunes pause each other.
 
 **On the Mac** it is laid out like the web app on a computer (black, a sidebar with the places, the library and the playlists; a player bar along the bottom with the controls, position, lyrics, queue, AirPlay and volume), the menu bar has a small player, the Playback menu has ⌘P, ⌘→ and ⌘←, and the media keys work. Settings are also under ⌘,.
 
-**Not yet:** SoundCloud links, languages other than English and Bosnian, share links, moving data from the web app.
+**Not yet:** languages other than English and Bosnian, share links, moving data from the web app.
 
 ## Layout
 
@@ -22,7 +22,7 @@ Mixcloud plays through its official widget in a hidden web view, the same way th
 ```
 cd ios
 xcodebuild -project Tunes.xcodeproj -scheme Tunes -configuration Release -destination "platform=macOS" -derivedDataPath build/mac
-cp -R build/mac/Build/Products/Release/Tunes.app ~/Applications/
+cp -R build/mac/Build/Products/Release/Tunes.app /Applications/
 ```
 
 The Mac build is signed to run locally, so it needs no Apple ID and doesn't expire.

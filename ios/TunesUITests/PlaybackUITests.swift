@@ -61,6 +61,45 @@ final class PlaybackUITests: XCTestCase {
     }
 
     @MainActor
+    func testSoundCloudLinkAndWebsite() {
+        let app = launch()
+        app.tabBars.buttons["Search"].tap()
+        let field = app.searchFields.firstMatch
+        XCTAssert(field.waitForExistence(timeout: 5), "The search field shows")
+        field.tap()
+        field.typeText("Listen: https://soundcloud.com/forss/flickermood?si=x\n")
+        let song = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Flickermood'")).firstMatch
+        XCTAssert(song.waitForExistence(timeout: 20), "The pasted link is read through oEmbed")
+        song.tap()
+        openPlayer(app)
+        let elapsed = app.staticTexts.matching(NSPredicate(format: "label MATCHES '^[0-9]+:[0-9]{2}$'")).firstMatch
+        let moved = NSPredicate(format: "label != '0:00' AND label != '0:01'")
+        expectation(for: moved, evaluatedWith: elapsed)
+        waitForExpectations(timeout: 30)
+        shot(app, "soundcloud-link")
+        let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12))
+        top.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
+        XCTAssert(app.buttons["Shuffle"].waitForNonExistence(timeout: 5), "Now Playing closes")
+
+        field.buttons.firstMatch.tap() // clear
+        field.tap()
+        field.typeText("afro house\n")
+        let website = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Search SoundCloud'")).firstMatch
+        XCTAssert(website.waitForExistence(timeout: 10), "Search offers SoundCloud's website")
+        website.tap()
+        XCTAssert(app.webViews.firstMatch.waitForExistence(timeout: 20), "SoundCloud's website opens")
+        // SoundCloud asks about cookies first; its buttons must not hide behind the player.
+        let reject = app.webViews.buttons["Reject all"].firstMatch
+        if reject.waitForExistence(timeout: 15) {
+            XCTAssert(reject.isHittable, "The cookie choice can be tapped")
+            reject.tap()
+            XCTAssertFalse(app.buttons["Shuffle"].waitForExistence(timeout: 2), "The tap stayed on SoundCloud's page")
+        }
+        sleep(6)
+        shot(app, "soundcloud-website")
+    }
+
+    @MainActor
     func testSearchFindsSets() {
         let app = launch()
         app.tabBars.buttons["Search"].tap()

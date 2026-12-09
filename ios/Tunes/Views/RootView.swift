@@ -17,7 +17,7 @@ struct RootView: View {
             }
             .overlay(alignment: .top) { Toast() }
             .modifier(NewPlaylistAlert())
-            .background { MixcloudHost(player: player.mixcloud).frame(width: 2, height: 2) }
+            .background { WidgetHost(players: player.widgets).frame(width: 2, height: 2) }
             .onChange(of: appearance.shows(.radio)) { _, shown in
                 if !shown && router.tab == .radio { router.tab = .home }
             }
@@ -53,7 +53,7 @@ struct RootView: View {
         }
         // UI tests look for tabs, so the bar never shrinks there.
         .tabBarMinimizeBehavior(UITesting.isOn ? .never : .onScrollDown)
-        .tabViewBottomAccessory(isEnabled: player.track != nil) { MiniPlayer() }
+        .tabViewBottomAccessory(isEnabled: player.track != nil && !router.showsWebsite) { MiniPlayer() }
         #else
         MacShell()
         #endif
@@ -110,6 +110,8 @@ private struct RouteView: View {
             DownloadsView()
         case .settings:
             SettingsView()
+        case .soundcloud(let query):
+            SoundCloudBrowser(query: query)
         }
     }
 }
