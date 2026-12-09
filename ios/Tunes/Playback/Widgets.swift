@@ -90,6 +90,8 @@ extension WidgetPlayer.Widget {
     const src = (url, autoplay) => 'https://w.soundcloud.com/player/?' + new URLSearchParams({
       url, auto_play: String(autoplay), ...Object.fromEntries(Object.entries(OPTIONS).map(([k, v]) => [k, String(v)])) });
     let api = null, widget = null, current = 0, startAt = 0, level = 1, autoplay = false, length = 0;
+    // A set or likes continues at a later song: once that song plays, it goes to `seekAt`.
+    let startSong = 0, seekSong = -1, seekAt = 0;
     function loadApi() {
       api ||= new Promise((resolve, reject) => {
         const s = document.createElement('script');
@@ -117,6 +119,9 @@ extension WidgetPlayer.Widget {
     }
     function ready(seq) {
       if (seq !== current) return;
+      const song = startSong;
+      startSong = 0;
+      if (song > 0) { seekSong = song; seekAt = startAt; startAt = 0; }
       widget.setVolume(Math.round(level * 100));
       widget.getDuration((ms) => {
         if (seq !== current) return;
@@ -125,10 +130,20 @@ extension WidgetPlayer.Widget {
       });
       songs();
       post(seq, 'ready');
-      if (autoplay) widget.play();
+      if (song > 0) widget.skip(song);
+      else if (autoplay) widget.play();
     }
     function bind(E) {
-      widget.bind(E.PLAY, () => { post(current, 'play'); songs(); });
+      widget.bind(E.PLAY, () => {
+        post(current, 'play');
+        songs();
+        if (seekSong >= 0) widget.getCurrentSoundIndex((i) => {
+          if (i !== seekSong) return;
+          if (seekAt) widget.seekTo(seekAt * 1000);
+          seekSong = -1;
+          seekAt = 0;
+        });
+      });
       widget.bind(E.PAUSE, () => post(current, 'pause'));
       widget.bind(E.PLAY_PROGRESS, (e) => post(current, 'progress', { position: (e?.currentPosition || 0) / 1000, duration: length }));
       // Sets and profiles play on inside the widget; only the last song ends the item.
@@ -143,9 +158,12 @@ extension WidgetPlayer.Widget {
       widget.bind(E.ERROR, () => post(current, 'error', { message: 'SoundCloud could not play this link' }));
     }
     window.tunes = {
-      async load(url, play, at, seq, volume) {
+      async load(url, play, at, seq, volume, song) {
         current = seq;
         startAt = at > 1 ? at : 0;
+        startSong = song > 0 ? song : 0;
+        seekSong = -1;
+        seekAt = 0;
         level = volume;
         autoplay = play;
         length = 0;

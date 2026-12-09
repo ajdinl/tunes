@@ -18,6 +18,9 @@ final class WidgetPlayer: NSObject {
         /// The songs inside a SoundCloud set, profile or likes, and which one plays now.
         case songs([Song], index: Int)
         case error(String)
+        /// iOS ended the web view's process (it may, while the app waits paused in the
+        /// background); what was loaded is gone and plays again only through a new `load`.
+        case lost
     }
 
     /// A song inside what the widget plays (empty title: not loaded yet).
@@ -29,7 +32,7 @@ final class WidgetPlayer: NSObject {
     }
 
     /// One service's embedded player: a page that defines `window.tunes` with
-    /// `load(target, autoplay, at, seq, volume)`, `play()`, `pause()`, `seek(seconds)`,
+    /// `load(target, autoplay, at, seq, volume, song)`, `play()`, `pause()`, `seek(seconds)`,
     /// `skip(songIndex)` and `volume(0…1)`, and posts its events to the `widget` message handler.
     struct Widget {
         /// The host of the player's own frame, where its audio plays.
@@ -80,12 +83,12 @@ final class WidgetPlayer: NSObject {
         webView.loadHTMLString(widget.page, baseURL: URL(string: "https://localhost/"))
     }
 
-    /// Loads a track by its address and plays it from `at` seconds. The lock screen shows
-    /// `track` while it plays.
-    func load(_ address: String, autoplay: Bool, at: Double, track: Track) -> Int {
+    /// Loads a track by its address and plays it from `at` seconds (inside a set or likes,
+    /// of its `song`th song). The lock screen shows `track` while it plays.
+    func load(_ address: String, autoplay: Bool, at: Double, song: Int = 0, track: Track) -> Int {
         seq += 1
         describe(title: track.title, artist: track.artistName, cover: track.cover)
-        let call = "tunes.load(\(Self.json(widget.target(address))), \(autoplay), \(at), \(seq), \(volume))"
+        let call = "tunes.load(\(Self.json(widget.target(address))), \(autoplay), \(at), \(seq), \(volume), \(song))"
         run { [weak self] in self?.webView.evaluateJavaScript(call) }
         return seq
     }
@@ -211,6 +214,16 @@ extension WidgetPlayer: WKNavigationDelegate {
         pageLoaded = true
         pending?()
         pending = nil
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        let lost = seq
+        seq += 1
+        pageLoaded = false
+        pending = nil
+        widgetFrame = nil
+        webView.loadHTMLString(widget.page, baseURL: URL(string: "https://localhost/"))
+        onEvent?(self, .lost, lost)
     }
 }
 

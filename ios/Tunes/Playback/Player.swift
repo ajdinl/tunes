@@ -111,6 +111,7 @@ final class Player {
     @ObservationIgnored let nowPlaying = NowPlaying()
     @ObservationIgnored var statusObservation: NSKeyValueObservation?
     @ObservationIgnored var interruptionObserver: (any NSObjectProtocol)?
+    @ObservationIgnored var routeObserver: (any NSObjectProtocol)?
     @ObservationIgnored private var unshuffled: [Track]?
     @ObservationIgnored private var loadSeq = 0
     /// Seconds really heard of the current track (seeking doesn't count).
@@ -138,7 +139,11 @@ final class Player {
             widget.onEvent = { [weak self] widget, event, seq in self?.onWidget(event, seq: seq, from: widget) }
         }
         timeObserver = av.addPeriodicTimeObserver(forInterval: CMTime(seconds: 0.5, preferredTimescale: 600), queue: .main) { @Sendable [weak self] time in
-            MainActor.assumeIsolated { self?.onTime(time.seconds) }
+            MainActor.assumeIsolated {
+                // While a widget plays, `av` only holds the lock screen with silence.
+                guard let self, self.currentWidget == nil else { return }
+                self.onTime(time.seconds)
+            }
         }
         restore()
     }
@@ -236,7 +241,8 @@ final class Player {
 
     // MARK: - Playback
 
-    func load(_ i: Int, autoplay: Bool, at start: Double = 0) {
+    /// `song`: inside a SoundCloud set or likes, the song to continue at.
+    func load(_ i: Int, autoplay: Bool, at start: Double = 0, song: Int = 0) {
         stopFade()
         index = i
         guard let track else { return }
@@ -249,13 +255,14 @@ final class Player {
         loadedDuration = 0
         streamTitle = nil
         setSongs = []
+        setSongIndex = song
         if let widget = widget(for: track) {
             av.replaceCurrentItem(with: nil)
             observers.reset()
             if loadedWidget !== widget { loadedWidget?.stop() }
             isLoading = autoplay
             if autoplay { startAudio() }
-            widgetSeq = widget.load(track.stream ?? "", autoplay: autoplay, at: start, track: track)
+            widgetSeq = widget.load(track.stream ?? "", autoplay: autoplay, at: start, song: song, track: track)
             loadedWidget = widget
             widgetTrackID = track.id
             finishLoad(track)
@@ -307,11 +314,13 @@ final class Player {
         }
         stopFade()
         if let widget = currentWidget {
+            // The silence that held the lock screen makes way.
+            av.replaceCurrentItem(with: nil)
             if loadedWidget === widget && widgetTrackID == track.id {
                 startAudio()
                 widget.play()
             } else {
-                load(index, autoplay: true, at: time)
+                load(index, autoplay: true, at: time, song: setSongIndex)
             }
             return
         }
@@ -375,7 +384,13 @@ final class Player {
 
     /// Plays another song inside the SoundCloud set, profile or likes that plays.
     func playSong(at song: Int) {
-        guard setSongs.indices.contains(song), let widget = currentWidget, widget === loadedWidget else { return }
+        guard setSongs.indices.contains(song), let widget = currentWidget else { return }
+        av.replaceCurrentItem(with: nil)
+        // The widget's page was lost meanwhile: the list loads again at that song.
+        guard widget === loadedWidget, widgetTrackID == track?.id else {
+            load(index, autoplay: true, song: song)
+            return
+        }
         startAudio()
         widget.skip(to: song)
         // Shown right away; the widget confirms once the song plays.
@@ -498,6 +513,13 @@ final class Player {
             isLoading = false
             setPlaying(false)
             persist()
+            holdNowPlaying()
+        case .lost:
+            loadedWidget = nil
+            widgetTrackID = nil
+            isLoading = false
+            setPlaying(false)
+            holdNowPlaying()
         case .buffering:
             isLoading = true
         case .progress(let position, let length):
@@ -526,6 +548,24 @@ final class Player {
             setPlaying(false)
             fail(track)
         }
+    }
+
+    /// A widget plays in WebKit's process, and while it waits paused iOS may hand the lock
+    /// screen and the headphones' play button to another app (or WebKit's process may be
+    /// ended). A moment of silence from the app itself makes Tunes the app those belong to,
+    /// with its own play, next and previous, until the widget plays again.
+    private func holdNowPlaying() {
+        #if os(iOS)
+        guard currentWidget != nil, let silence = Silence.url else { return }
+        let item = AVPlayerItem(url: silence)
+        av.replaceCurrentItem(with: item)
+        startAudio()
+        Task {
+            try? await Task.sleep(for: .seconds(0.6))
+            if av.currentItem === item { av.pause() }
+            updateNowPlaying()
+        }
+        #endif
     }
 
     private func setPlaying(_ playing: Bool) {
@@ -604,11 +644,14 @@ final class Player {
         var index: Int
         var time: Double
         var context: PlayContext?
+        /// Inside a SoundCloud set or likes, the song playing.
+        var song: Int?
     }
 
     func persist() {
         lastPersist = .now
-        let saved = Saved(queue: Array(queue.prefix(2000)), index: index, time: track?.isLive == true ? 0 : time, context: context)
+        let saved = Saved(queue: Array(queue.prefix(2000)), index: index, time: track?.isLive == true ? 0 : time, context: context,
+                          song: setSongs.isEmpty ? nil : setSongIndex)
         UserDefaults.standard.set(try? JSONEncoder().encode(saved), forKey: Keys.queue)
     }
 
@@ -624,6 +667,7 @@ final class Player {
             // Stations and embedded players start only on Play.
             index = saved.index
             time = track.isLive ? 0 : saved.time
+            setSongIndex = saved.song ?? 0
             nowPlaying.loadArtwork(track.cover) { [weak self] in self?.updateNowPlaying() }
             updateNowPlaying()
         } else {

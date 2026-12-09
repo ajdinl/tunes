@@ -130,6 +130,17 @@ final class PlaybackUITests: XCTestCase {
         let moved = NSPredicate { _, _ in playing.exists && playing.label != first }
         wait(for: [XCTNSPredicateExpectation(predicate: moved, object: nil)], timeout: 20)
         XCTAssertNotEqual(playing.label, first, "Next plays the next song in the likes; selected: \(app.buttons.matching(NSPredicate(format: "selected == true")).allElementsBoundByIndex.map(\.label))")
+
+        // Paused, the app holds the lock screen with a moment of silence; Play goes on in the widget.
+        app.buttons["Done"].tap()
+        let pause = app.buttons["Pause"].firstMatch
+        XCTAssert(pause.waitForExistence(timeout: 20), "The likes play")
+        pause.tap()
+        let play = app.buttons["Play"].firstMatch
+        XCTAssert(play.waitForExistence(timeout: 10), "The likes pause")
+        sleep(2)
+        play.tap()
+        XCTAssert(app.buttons["Pause"].firstMatch.waitForExistence(timeout: 20), "Play continues the likes after the pause")
     }
 
     @MainActor

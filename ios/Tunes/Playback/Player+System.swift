@@ -29,6 +29,15 @@ extension Player {
         }
         #endif
 
+        #if os(iOS)
+        routeObserver = NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { @Sendable [weak self] note in
+            // Headphones taken off or put in their case: the music pauses, as everywhere.
+            guard let raw = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
+                  AVAudioSession.RouteChangeReason(rawValue: raw) == .oldDeviceUnavailable else { return }
+            Task { @MainActor in if self?.isPlaying == true { self?.pause() } }
+        }
+        #endif
+
         setUpRemoteCommands()
     }
 
@@ -120,6 +129,23 @@ extension Player {
         item.add(output)
         observers.keep(reader)
     }
+}
+
+/// One second of silence (see `Player.holdNowPlaying`), written once.
+enum Silence {
+    static let url: URL? = {
+        let url = URL.cachesDirectory.appending(path: "silence.wav")
+        if FileManager.default.fileExists(atPath: url.path()) { return url }
+        let rate: UInt32 = 8000
+        var wav = Data()
+        func put<T: FixedWidthInteger>(_ value: T) { withUnsafeBytes(of: value.littleEndian) { wav.append(contentsOf: $0) } }
+        wav.append(contentsOf: Array("RIFF".utf8)); put(UInt32(36 + rate * 2))
+        wav.append(contentsOf: Array("WAVEfmt ".utf8)); put(UInt32(16)); put(UInt16(1)); put(UInt16(1))
+        put(rate); put(rate * 2); put(UInt16(2)); put(UInt16(16))
+        wav.append(contentsOf: Array("data".utf8)); put(UInt32(rate * 2))
+        wav.append(Data(count: Int(rate * 2)))
+        return (try? wav.write(to: url)) != nil ? url : nil
+    }()
 }
 
 /// Observers of the current item; dropped together when another item loads.
