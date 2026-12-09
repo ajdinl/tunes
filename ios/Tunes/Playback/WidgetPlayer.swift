@@ -171,7 +171,10 @@ final class WidgetPlayer: NSObject {
     /// the Media Session (the widget would show just its service's name), and the lock
     /// screen's buttons belong to the app: next, previous and the position slider. The
     /// widget's own ±seconds buttons are refused, because iOS shows those instead of
-    /// next and previous.
+    /// next and previous. WebKit forgets handlers set before the lock screen takes the
+    /// page over (`NowPlayingManager::addSupportedCommand` drops them while it has no
+    /// listener, and every new owner starts with none, which means its default ±seconds),
+    /// so ours are set again once audio starts and every few seconds.
     private static func lockScreenScript(host: String) -> String {
         """
         (() => {
@@ -197,12 +200,23 @@ final class WidgetPlayer: NSObject {
           MediaSession.prototype.setActionHandler = function (action, handler) {
             return set.call(this, action, action in actions ? actions[action] : handler);
           };
-          for (const [action, handler] of Object.entries(actions)) {
-            try { set.call(session, action, handler); } catch (e) {}
-          }
-          document.addEventListener('play', apply, true);
-          document.addEventListener('playing', apply, true);
-          setInterval(apply, 2000);
+          const register = () => {
+            for (const [action, handler] of Object.entries(actions)) {
+              try { set.call(session, action, handler); } catch (e) {}
+            }
+            apply();
+          };
+          // The widgets play through audio elements outside the document, so their
+          // events never reach it: starting one is the moment to watch.
+          const play = HTMLMediaElement.prototype.play;
+          HTMLMediaElement.prototype.play = function () {
+            const started = play.apply(this, arguments);
+            for (const delay of [300, 1500]) setTimeout(register, delay);
+            return started;
+          };
+          register();
+          document.addEventListener('playing', register, true);
+          setInterval(register, 2000);
           send('frame');
         })();
         """
