@@ -37,8 +37,12 @@ final class Player {
     private(set) var isLoading = false
     private(set) var time: Double = 0
     private(set) var loadedDuration: Double = 0
-    /// What a radio station says is on air (ICY StreamTitle).
+    /// What a radio station says is on air (ICY StreamTitle), or the song playing inside a
+    /// SoundCloud set.
     private(set) var streamTitle: String?
+    /// The songs inside the SoundCloud set, profile or likes that plays, and the one playing.
+    private(set) var setSongs: [WidgetPlayer.Song] = []
+    private(set) var setSongIndex = 0
     private(set) var shuffle: Bool
     private(set) var repeatMode: RepeatMode
     private(set) var sleep: SleepTimer?
@@ -236,6 +240,7 @@ final class Player {
         time = start
         loadedDuration = 0
         streamTitle = nil
+        setSongs = []
         if let widget = widget(for: track) {
             av.replaceCurrentItem(with: nil)
             observers.reset()
@@ -349,6 +354,13 @@ final class Player {
         av.seek(to: CMTime(seconds: target, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero) { @Sendable [weak self] _ in
             Task { @MainActor in self?.updateNowPlaying() }
         }
+    }
+
+    /// Plays another song inside the SoundCloud set, profile or likes that plays.
+    func playSong(at song: Int) {
+        guard setSongs.indices.contains(song), let widget = currentWidget, widget === loadedWidget else { return }
+        startAudio()
+        widget.skip(to: song)
     }
 
     // MARK: - Sleep timer
@@ -466,11 +478,17 @@ final class Player {
             next()
         case .previous:
             previous()
-        case .sound(let title, let artist):
-            // A set or profile plays song after song; a single track is the song itself.
-            guard track.kind != "track", !title.isEmpty else { break }
-            streamTitle = artist.isEmpty || artist == track.artist ? title : "\(artist) – \(title)"
-            widget.describe(title: streamTitle ?? title, artist: track.title, cover: track.cover)
+        case .songs(let songs, let at):
+            // A set, profile or likes plays song after song; a single track is the song itself.
+            guard track.kind != "track", songs.count > 1 else { break }
+            setSongs = songs
+            setSongIndex = at
+            guard songs.indices.contains(at), !songs[at].title.isEmpty else { break }
+            let song = songs[at]
+            let title = song.artist.isEmpty || song.artist == track.artist ? song.title : "\(song.artist) – \(song.title)"
+            guard title != streamTitle else { break }
+            streamTitle = title
+            widget.describe(title: title, artist: track.title, cover: track.cover)
             updateNowPlaying()
         case .error:
             isLoading = false

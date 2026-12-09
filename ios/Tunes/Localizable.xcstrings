@@ -439,6 +439,16 @@
         }
       }
     },
+    "Copy a SoundCloud or Mixcloud link first.": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prvo kopiraj SoundCloud ili Mixcloud link."
+          }
+        }
+      }
+    },
     "Coral": {
       "localizations": {
         "bs": {
@@ -705,6 +715,16 @@
         }
       }
     },
+    "Enter your SoundCloud profile link or name": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upiši link ili ime svog SoundCloud profila"
+          }
+        }
+      }
+    },
     "Every source is turned off": {
       "localizations": {
         "bs": {
@@ -771,6 +791,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Traži stanicu"
+          }
+        }
+      }
+    },
+    "Find music on SoundCloud's own site and play it in Tunes. Signing in there shows your feed too.": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traži muziku na SoundCloudovoj stranici i pusti je u Tunesu. Kad se tamo prijaviš, vidiš i svoj feed."
           }
         }
       }
@@ -901,6 +931,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Početni ekran"
+          }
+        }
+      }
+    },
+    "In this list": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na ovoj listi"
+          }
+        }
+      }
+    },
+    "In this set": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "U ovom setu"
           }
         }
       }
@@ -1315,6 +1365,16 @@
         }
       }
     },
+    "Opening the link…": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otvaram link…"
+          }
+        }
+      }
+    },
     "Order": {
       "localizations": {
         "bs": {
@@ -1395,6 +1455,16 @@
         }
       }
     },
+    "Play Copied Link": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pusti kopirani link"
+          }
+        }
+      }
+    },
     "Play in Tunes": {
       "localizations": {
         "bs": {
@@ -1471,6 +1541,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Prethodna"
+          }
+        }
+      }
+    },
+    "Profile link or name": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link profila ili ime"
           }
         }
       }
@@ -1571,6 +1651,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ukloni iz mojih stanica"
+          }
+        }
+      }
+    },
+    "Remove profile": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukloni profil"
           }
         }
       }
@@ -1695,12 +1785,32 @@
         }
       }
     },
+    "Show my likes": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prikaži moje lajkove"
+          }
+        }
+      }
+    },
     "Shuffle": {
       "localizations": {
         "bs": {
           "stringUnit": {
             "state": "translated",
             "value": "Nasumično"
+          }
+        }
+      }
+    },
+    "Sign in": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prijava"
           }
         }
       }
@@ -1721,6 +1831,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pametne plejliste"
+          }
+        }
+      }
+    },
+    "Song %lld": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pjesma %lld"
           }
         }
       }
@@ -1765,12 +1885,42 @@
         }
       }
     },
+    "SoundCloud": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SoundCloud"
+          }
+        }
+      }
+    },
     "SoundCloud is not responding": {
       "localizations": {
         "bs": {
           "stringUnit": {
             "state": "translated",
             "value": "SoundCloud ne odgovara"
+          }
+        }
+      }
+    },
+    "SoundCloud likes": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SoundCloud lajkovi"
+          }
+        }
+      }
+    },
+    "SoundCloud website": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SoundCloud stranica"
           }
         }
       }
@@ -1891,6 +2041,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tema"
+          }
+        }
+      }
+    },
+    "They play song after song in SoundCloud's player; the queue shows them all. Only public likes can be read: on SoundCloud, your profile link is under Share.": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sviraju jedan za drugim u SoundCloudovom playeru, a red za puštanje ih sve prikazuje. Mogu se pročitati samo javni lajkovi; link profila naći ćeš na SoundCloudu pod Podijeli."
           }
         }
       }
@@ -2121,6 +2281,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Možeš zalijepiti i SoundCloud ili Mixcloud link pjesme, seta, plejliste ili izvođača."
+          }
+        }
+      }
+    },
+    "Your feed": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tvoj feed"
+          }
+        }
+      }
+    },
+    "Your likes": {
+      "localizations": {
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tvoji lajkovi"
           }
         }
       }

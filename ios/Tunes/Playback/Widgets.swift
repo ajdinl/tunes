@@ -7,8 +7,8 @@ extension WidgetPlayer.Widget {
         URL(string: address)?.path() ?? ""
     }
 
-    /// SoundCloud's player loads a track, set or profile by its address; sets and profiles
-    /// play on inside the widget, which reports each song (`sound`).
+    /// SoundCloud's player loads a track, set, profile or likes by its address; those play on
+    /// inside the widget, which reports its songs and the one playing (`songs`).
     static let soundcloud = Self(frameHost: "w.soundcloud.com", page: soundcloudPage) { $0 }
 
     private static let mixcloudPage = """
@@ -72,6 +72,7 @@ extension WidgetPlayer.Widget {
       play() { widget?.play(); },
       pause() { widget?.pause(); },
       seek(t) { widget?.seek(t); },
+      skip() {},
       volume(v) { level = v; widget?.setVolume(v); },
     };
     </script>
@@ -88,7 +89,7 @@ extension WidgetPlayer.Widget {
       show_user: true, buying: false, sharing: false, download: false, single_active: true };
     const src = (url, autoplay) => 'https://w.soundcloud.com/player/?' + new URLSearchParams({
       url, auto_play: String(autoplay), ...Object.fromEntries(Object.entries(OPTIONS).map(([k, v]) => [k, String(v)])) });
-    let api = null, widget = null, current = 0, startAt = 0, level = 1, autoplay = false, soundId = null, length = 0;
+    let api = null, widget = null, current = 0, startAt = 0, level = 1, autoplay = false, length = 0;
     function loadApi() {
       api ||= new Promise((resolve, reject) => {
         const s = document.createElement('script');
@@ -99,15 +100,17 @@ extension WidgetPlayer.Widget {
       });
       return api;
     }
-    // The song playing now: inside a set or profile it changes from song to song.
-    function sound() {
+    const art = (s) => (s.artwork_url || s.user?.avatar_url || '').replace('-large.', '-t300x300.');
+    // The songs of a set, profile or likes, and which one plays now (songs further down
+    // arrive without details until the widget gets to them).
+    function songs() {
       const seq = current;
-      widget.getCurrentSound((s) => {
-        if (seq !== current || !s || s.id === soundId) return;
-        soundId = s.id;
-        length = (s.duration || 0) / 1000;
-        post(seq, 'sound', { title: s.title || '', artist: s.user?.username || '' });
-      });
+      widget.getSounds((list) => widget.getCurrentSoundIndex((index) => {
+        if (seq !== current || !Array.isArray(list)) return;
+        if (list[index]?.duration) length = list[index].duration / 1000;
+        post(seq, 'songs', { index, songs: list.map((s) => ({
+          title: s.title || '', artist: s.user?.username || '', duration: (s.duration || 0) / 1000, cover: art(s) })) });
+      }));
     }
     function ready(seq) {
       if (seq !== current) return;
@@ -117,12 +120,12 @@ extension WidgetPlayer.Widget {
         if (!length) length = ms / 1000;
         if (startAt) { widget.seekTo(startAt * 1000); startAt = 0; }
       });
-      sound();
+      songs();
       post(seq, 'ready');
       if (autoplay) widget.play();
     }
     function bind(E) {
-      widget.bind(E.PLAY, () => { post(current, 'play'); sound(); });
+      widget.bind(E.PLAY, () => { post(current, 'play'); songs(); });
       widget.bind(E.PAUSE, () => post(current, 'pause'));
       widget.bind(E.PLAY_PROGRESS, (e) => post(current, 'progress', { position: (e?.currentPosition || 0) / 1000, duration: length }));
       // Sets and profiles play on inside the widget; only the last song ends the item.
@@ -138,7 +141,6 @@ extension WidgetPlayer.Widget {
         startAt = at > 1 ? at : 0;
         level = volume;
         autoplay = play;
-        soundId = null;
         length = 0;
         try {
           const SC = await loadApi();
@@ -159,6 +161,7 @@ extension WidgetPlayer.Widget {
       play() { autoplay = true; widget?.play(); },
       pause() { autoplay = false; widget?.pause(); },
       seek(t) { widget?.seekTo(t * 1000); },
+      skip(i) { widget?.skip(i); },
       volume(v) { level = v; widget?.setVolume(Math.round(v * 100)); },
     };
     </script>

@@ -3,14 +3,16 @@ import TunesKit
 import WebKit
 
 /// SoundCloud's own website inside the app, for finding music there (SoundCloud's search API
-/// needs a paid key). On a track, set or profile page, Play hands that page to SoundCloud's
-/// embedded player like a pasted link. The site and Tunes never play at the same time.
+/// needs a paid key). On a track, set or profile page a bar plays it in Tunes, and its menu
+/// saves it like any song. The site and Tunes never play at the same time. Signing in on
+/// the site is kept, so the user's feed and likes are a tap away.
 struct SoundCloudBrowser: View {
     let query: String
     @State private var page: WebPage
-    @State private var opening = false
+    /// The page's track, set or profile, read through oEmbed once the page shows one.
+    @State private var pageTrack: Track?
     @Environment(Player.self) private var player
-    @Environment(Router.self) private var router
+    private let site: SiteAudio
 
     init(query: String) {
         self.query = query
@@ -27,9 +29,13 @@ struct SoundCloudBrowser: View {
         self.site = site
     }
 
-    private let site: SiteAudio
+    private var start: URL? {
+        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty else { return URL(string: "https://soundcloud.com/discover") }
+        return URL(string: "https://soundcloud.com/search?q=" + (q.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""))
+    }
 
-    /// The page's track, set or profile, if it shows one.
+    /// The page's track, set or profile address, if it shows one.
     private var playable: String? { page.url.flatMap(SoundCloud.canonical) }
 
     var body: some View {
@@ -44,24 +50,41 @@ struct SoundCloudBrowser: View {
             #endif
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
-                    if page.isLoading { ProgressView() }
+                    Menu("SoundCloud", systemImage: "ellipsis") {
+                        go("Home", "house", "https://soundcloud.com/discover")
+                        go("Your feed", "list.bullet", "https://soundcloud.com/feed")
+                        go("Your likes", "heart", "https://soundcloud.com/you/likes")
+                        go("Sign in", "person.crop.circle", "https://soundcloud.com/signin")
+                    }
+                    .menuIndicator(.hidden)
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                if let link = playable { playBar(link) }
+                if let pageTrack { playBar(pageTrack) }
             }
-            .animation(.snappy, value: playable)
+            .animation(.snappy, value: pageTrack)
             .task {
                 site.onPlay = { [weak player] in player?.pause() }
-                let search = "https://soundcloud.com/search?q=" + (query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "")
-                page.load(URL(string: search))
+                page.load(start)
+            }
+            .task(id: playable) {
+                pageTrack = nil
+                guard let playable else { return }
+                pageTrack = try? await SoundCloud.resolve(playable)
             }
     }
 
-    private func playBar(_ link: String) -> some View {
+    private func go(_ title: LocalizedStringKey, _ icon: String, _ address: String) -> some View {
+        Button { page.load(URL(string: address)) } label: { Label(title, systemImage: icon) }
+    }
+
+    private func playBar(_ track: Track) -> some View {
         HStack(spacing: 12) {
             Button {
-                open(link) { player.play([$0], context: PlayContext(label: "SoundCloud")) }
+                Task {
+                    await site.pause()
+                    player.play([track], context: PlayContext(label: "SoundCloud"))
+                }
             } label: {
                 Label("Play in Tunes", systemImage: "play.fill")
                     .frame(maxWidth: .infinity)
@@ -69,8 +92,7 @@ struct SoundCloudBrowser: View {
             .buttonStyle(.glassProminent)
             .controlSize(.large)
             Menu {
-                Button("Play next", systemImage: "text.line.first.and.arrowtriangle.forward") { open(link) { player.playNext([$0]) } }
-                Button("Add to queue", systemImage: "text.line.last.and.arrowtriangle.forward") { open(link) { player.addToQueue([$0]) } }
+                TrackMenu(track: track)
             } label: {
                 Image(systemName: "ellipsis")
                     .hitTarget()
@@ -79,24 +101,8 @@ struct SoundCloudBrowser: View {
             .buttonStyle(.glass)
             .accessibilityLabel("More")
         }
-        .disabled(opening)
         .padding(.horizontal)
         .padding(.vertical, 8)
-    }
-
-    /// Reads the page's title and cover through oEmbed, then hands the track over.
-    private func open(_ link: String, then use: @escaping (Track) -> Void) {
-        opening = true
-        Task {
-            defer { opening = false }
-            do {
-                let track = try await SoundCloud.resolve(link)
-                await site.pause()
-                use(track)
-            } catch {
-                router.message = error.userMessage
-            }
-        }
     }
 }
 

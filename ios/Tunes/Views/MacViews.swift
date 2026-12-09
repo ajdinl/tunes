@@ -1,6 +1,7 @@
 #if os(macOS)
 import SwiftUI
 import TunesKit
+import UniformTypeIdentifiers
 
 /// The Mac's window, laid out like the web app on a computer: a sidebar with the sources, the
 /// library and the playlists; the screens; and the player bar along the bottom.
@@ -21,6 +22,14 @@ struct MacShell: View {
             if player.track != nil { MacPlayerBar() }
         }
         .background(appearance.background)
+        // A SoundCloud or Mixcloud link dropped on the window or pasted (⌘V outside a text
+        // field) plays.
+        .dropDestination(for: URL.self) { urls, _ in
+            urls.contains { player.play(link: $0.absoluteString) }
+        }
+        .onPasteCommand(of: [.url, .plainText]) { _ in
+            if let text = NSPasteboard.general.string(forType: .string) { player.play(link: text) }
+        }
     }
 }
 
@@ -61,6 +70,7 @@ private struct MacSidebar: View {
                 if appearance.shows(.radio) { row("My stations", "star", .library(.stations)) }
                 row("History", "clock", .library(.history))
                 row("Downloads", "arrow.down.circle", .library(.downloads))
+                row("SoundCloud", "cloud", .library(.soundcloudLibrary))
                 ForEach(SmartPlaylist.allCases) { row(LocalizedStringKey($0.name), $0.icon, .library(.smart($0))) }
             }
             Section {
@@ -262,6 +272,13 @@ struct PlaybackCommands: Commands {
                 .keyboardShortcut("s", modifiers: [.command, .option])
             Button("Repeat") { player.cycleRepeat() }
                 .keyboardShortcut("r", modifiers: [.command, .option])
+            Divider()
+            Button("Play Copied Link") {
+                if let text = NSPasteboard.general.string(forType: .string), !player.play(link: text) {
+                    player.message = String(localized: "Copy a SoundCloud or Mixcloud link first.")
+                }
+            }
+            .keyboardShortcut("v", modifiers: [.command, .shift])
         }
     }
 }

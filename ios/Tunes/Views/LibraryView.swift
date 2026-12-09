@@ -15,6 +15,7 @@ struct LibraryView: View {
                     link(.stations, "My stations", "star.fill", count: library.data.radioStations.count)
                     link(.history, "History", "clock.fill", count: nil)
                     link(.downloads, "Downloads", "arrow.down.circle.fill", count: downloads.items.count)
+                    link(.soundcloudLibrary, "SoundCloud", "cloud.fill", count: nil)
                 }
                 Section {
                     ForEach(library.data.playlists.sorted { $0.updated > $1.updated }) { playlist in

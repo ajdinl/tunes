@@ -16,8 +16,10 @@ enum Route: Hashable {
     case downloads
     case settings
     case tracks(TrackPage)
-    /// SoundCloud's website, searching for this.
+    /// SoundCloud's website, searching for this (its home page for nothing).
     case soundcloud(query: String)
+    /// The user's SoundCloud likes and the way to SoundCloud's website.
+    case soundcloudLibrary
 }
 
 /// A titled list of tracks ("Show all" in Search).

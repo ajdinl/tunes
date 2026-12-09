@@ -100,6 +100,27 @@ final class PlaybackUITests: XCTestCase {
     }
 
     @MainActor
+    func testSoundCloudLikesListTheirSongs() {
+        let app = launch()
+        app.tabBars.buttons["Library"].tap()
+        app.buttons["SoundCloud"].firstMatch.tap()
+        let remove = app.buttons["Remove profile"]
+        if remove.waitForExistence(timeout: 3) { remove.tap() }
+        let field = app.textFields["Profile link or name"]
+        XCTAssert(field.waitForExistence(timeout: 5), "A profile can be entered")
+        field.tap()
+        field.typeText("forss\n")
+        let likes = app.buttons.matching(NSPredicate(format: "label CONTAINS 'SoundCloud likes'")).firstMatch
+        XCTAssert(likes.waitForExistence(timeout: 20), "The profile's likes are found")
+        shot(app, "soundcloud-library")
+        likes.tap()
+        openPlayer(app)
+        app.buttons["Queue"].tap()
+        XCTAssert(app.staticTexts["In this list"].waitForExistence(timeout: 30), "The queue lists the likes")
+        shot(app, "soundcloud-likes-queue")
+    }
+
+    @MainActor
     func testSearchFindsSets() {
         let app = launch()
         app.tabBars.buttons["Search"].tap()

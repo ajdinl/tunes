@@ -31,6 +31,13 @@ import Testing
         #expect(SoundCloud.kind(of: "https://soundcloud.com/dj-one/sets/summer") == "set")
     }
 
+    @Test func likesOfAProfile() {
+        let embed = #"<iframe src="https://w.soundcloud.com/player/?visual=true&url=https%3A%2F%2Fapi.soundcloud.com%2Fusers%2F183&show_artwork=true"></iframe>"#
+        #expect(SoundCloud.likesStream(embed: embed) == "https://api.soundcloud.com/users/183/favorites")
+        #expect(SoundCloud.likesStream(embed: "<iframe></iframe>") == nil)
+        #expect(canonical("https://soundcloud.com/dj-one/likes") == "https://soundcloud.com/dj-one")
+    }
+
     @Test func idMatchesTheWebApp() {
         // lib/sources.ts: 'soundcloud:' + sha1(url).slice(0, 16)
         #expect(sha1("https://soundcloud.com/dj-one/night-drive").prefix(16) == "08f8d5fa5e43b1fd")

@@ -112,6 +112,8 @@ private struct RouteView: View {
             SettingsView()
         case .soundcloud(let query):
             SoundCloudBrowser(query: query)
+        case .soundcloudLibrary:
+            SoundCloudView()
         }
     }
 }

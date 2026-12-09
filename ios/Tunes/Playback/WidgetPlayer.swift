@@ -13,14 +13,22 @@ final class WidgetPlayer: NSObject {
         /// The lock screen's next and previous buttons.
         case next, previous
         case progress(position: Double, duration: Double)
-        /// The song now playing inside a SoundCloud set or profile.
-        case sound(title: String, artist: String)
+        /// The songs inside a SoundCloud set, profile or likes, and which one plays now.
+        case songs([Song], index: Int)
         case error(String)
     }
 
+    /// A song inside what the widget plays (empty title: not loaded yet).
+    struct Song: Hashable {
+        let title: String
+        let artist: String
+        let duration: Double
+        let cover: String?
+    }
+
     /// One service's embedded player: a page that defines `window.tunes` with
-    /// `load(target, autoplay, at, seq, volume)`, `play()`, `pause()`, `seek(seconds)` and
-    /// `volume(0…1)`, and posts its events to the `widget` message handler.
+    /// `load(target, autoplay, at, seq, volume)`, `play()`, `pause()`, `seek(seconds)`,
+    /// `skip(songIndex)` and `volume(0…1)`, and posts its events to the `widget` message handler.
     struct Widget {
         /// The host of the player's own frame, where its audio plays.
         let frameHost: String
@@ -83,6 +91,8 @@ final class WidgetPlayer: NSObject {
     func play() { run { [weak self] in self?.webView.evaluateJavaScript("tunes.play()") } }
     func pause() { run { [weak self] in self?.webView.evaluateJavaScript("tunes.pause()") } }
     func seek(to seconds: Double) { run { [weak self] in self?.webView.evaluateJavaScript("tunes.seek(\(seconds))") } }
+    /// Plays another song inside a set, profile or likes.
+    func skip(to song: Int) { run { [weak self] in self?.webView.evaluateJavaScript("tunes.skip(\(song))") } }
 
     /// Stops what plays; its later events are ignored.
     func stop() {
@@ -133,11 +143,18 @@ final class WidgetPlayer: NSObject {
         case "buffering": .buffering
         case "ended": .ended
         case "progress": .progress(position: message["position"] as? Double ?? 0, duration: message["duration"] as? Double ?? 0)
-        case "sound": .sound(title: text("title"), artist: text("artist"))
+        case "songs": .songs(Self.songs(message["songs"]), index: message["index"] as? Int ?? 0)
         case "error": .error(text("message"))
         default: nil
         }
         if let event { onEvent?(self, event, tag) }
+    }
+
+    private static func songs(_ value: Any?) -> [Song] {
+        (value as? [[String: Any]] ?? []).map { song in
+            Song(title: song["title"] as? String ?? "", artist: song["artist"] as? String ?? "",
+                 duration: song["duration"] as? Double ?? 0, cover: (song["cover"] as? String).flatMap { $0.isEmpty ? nil : $0 })
+        }
     }
 
     static func json(_ s: String) -> String {
