@@ -86,7 +86,7 @@ extension Player {
             MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? 1.0 : 0.0,
         ]
         if canSeek { info[MPMediaItemPropertyPlaybackDuration] = duration }
-        if let artwork = nowPlaying.artwork(for: track) { info[MPMediaItemPropertyArtwork] = artwork }
+        if let artwork = nowPlaying.artwork(for: cover) { info[MPMediaItemPropertyArtwork] = artwork }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
         #if os(macOS)
         // The Mac shows the media controls and routes the media keys by this.
@@ -161,22 +161,22 @@ final class StreamTitleReader: NSObject, AVPlayerItemMetadataOutputPushDelegate 
 
 /// The cover shown on the lock screen and in CarPlay.
 final class NowPlaying {
-    private var trackID: String?
+    private var address: String?
     private var image: PlatformImage?
     private var task: Task<Void, Never>?
 
-    func artwork(for track: Track) -> MPMediaItemArtwork? {
-        guard track.id == trackID, let image else { return nil }
+    func artwork(for cover: String?) -> MPMediaItemArtwork? {
+        guard cover == address, let image else { return nil }
         return Self.artwork(image)
     }
 
-    /// Loads the track's cover and calls `done` once it is there.
-    func loadArtwork(for track: Track, then done: @escaping @MainActor () -> Void) {
-        guard track.id != trackID else { return }
+    /// Loads a cover and calls `done` once it is there.
+    func loadArtwork(_ cover: String?, then done: @escaping @MainActor () -> Void) {
+        guard cover != address else { return }
         task?.cancel()
-        trackID = track.id
+        address = cover
         image = nil
-        guard let url = Media.imageURL(track.cover) else { return }
+        guard let url = Media.imageURL(cover) else { return }
         task = Task {
             guard let (data, _) = try? await URLSession.shared.data(from: url), !Task.isCancelled,
                   let image = PlatformImage(data: data) else { return }

@@ -11,3 +11,4 @@ ios/TunesKit/.build/
 ios/build/
 xcuserdata/
 *.xcuserstate
+/build/

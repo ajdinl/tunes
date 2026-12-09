@@ -66,6 +66,14 @@ final class Player {
 
     var canSeek: Bool { track?.isLive == false && duration.isFinite && duration > 0 }
 
+    /// The song playing inside a SoundCloud set, profile or likes, once it is known.
+    var setSong: WidgetPlayer.Song? {
+        setSongs.indices.contains(setSongIndex) && !setSongs[setSongIndex].title.isEmpty ? setSongs[setSongIndex] : nil
+    }
+
+    /// The cover to show: the song playing inside a set or likes, else the track's own.
+    var cover: String? { setSong?.cover ?? track?.cover }
+
     /// The embedded player the current track plays in (Mixcloud, SoundCloud), nil for `av`.
     private var currentWidget: WidgetPlayer? { track.flatMap(widget(for:)) }
 
@@ -281,7 +289,7 @@ final class Player {
     }
 
     private func finishLoad(_ track: Track) {
-        nowPlaying.loadArtwork(for: track) { [weak self] in self?.updateNowPlaying() }
+        nowPlaying.loadArtwork(track.cover) { [weak self] in self?.updateNowPlaying() }
         updateNowPlaying()
         persist()
     }
@@ -324,6 +332,11 @@ final class Player {
 
     func next(auto: Bool = false) {
         guard !queue.isEmpty else { return }
+        // Inside a set or likes, the next song there comes first.
+        if !auto && setSongs.indices.contains(setSongIndex + 1) {
+            playSong(at: setSongIndex + 1)
+            return
+        }
         if index < queue.count - 1 {
             load(index + 1, autoplay: true)
         } else if repeatMode == .all {
@@ -336,6 +349,10 @@ final class Player {
 
     func previous() {
         if time > 3 && canSeek { seek(to: 0); return }
+        if setSongIndex > 0 && setSongs.indices.contains(setSongIndex - 1) {
+            playSong(at: setSongIndex - 1)
+            return
+        }
         if index > 0 { load(index - 1, autoplay: true) }
         else if repeatMode == .all && !queue.isEmpty { load(queue.count - 1, autoplay: true) }
         else { seek(to: 0) }
@@ -361,6 +378,23 @@ final class Player {
         guard setSongs.indices.contains(song), let widget = currentWidget, widget === loadedWidget else { return }
         startAudio()
         widget.skip(to: song)
+        // Shown right away; the widget confirms once the song plays.
+        setSongIndex = song
+        time = 0
+        lastTime = 0
+        loadedDuration = setSongs[song].duration
+        showSetSong(from: widget)
+    }
+
+    /// The song playing inside a set or likes becomes the title, and its cover the cover,
+    /// in the app and on the lock screen.
+    private func showSetSong(from widget: WidgetPlayer) {
+        guard let track, let song = setSong else { return }
+        let title = song.artist.isEmpty || song.artist == track.artist ? song.title : "\(song.artist) – \(song.title)"
+        streamTitle = title
+        widget.describe(title: title, artist: track.title, cover: cover)
+        nowPlaying.loadArtwork(cover) { [weak self] in self?.updateNowPlaying() }
+        updateNowPlaying()
     }
 
     // MARK: - Sleep timer
@@ -478,18 +512,15 @@ final class Player {
             next()
         case .previous:
             previous()
+        case .seek(let seconds):
+            seek(to: seconds)
         case .songs(let songs, let at):
             // A set, profile or likes plays song after song; a single track is the song itself.
             guard track.kind != "track", songs.count > 1 else { break }
+            let changed = songs.indices.contains(at) && songs[at] != setSong
             setSongs = songs
             setSongIndex = at
-            guard songs.indices.contains(at), !songs[at].title.isEmpty else { break }
-            let song = songs[at]
-            let title = song.artist.isEmpty || song.artist == track.artist ? song.title : "\(song.artist) – \(song.title)"
-            guard title != streamTitle else { break }
-            streamTitle = title
-            widget.describe(title: title, artist: track.title, cover: track.cover)
-            updateNowPlaying()
+            if changed { showSetSong(from: widget) }
         case .error:
             isLoading = false
             setPlaying(false)
@@ -593,7 +624,7 @@ final class Player {
             // Stations and embedded players start only on Play.
             index = saved.index
             time = track.isLive ? 0 : saved.time
-            nowPlaying.loadArtwork(for: track) { [weak self] in self?.updateNowPlaying() }
+            nowPlaying.loadArtwork(track.cover) { [weak self] in self?.updateNowPlaying() }
             updateNowPlaying()
         } else {
             load(saved.index, autoplay: false, at: saved.time)

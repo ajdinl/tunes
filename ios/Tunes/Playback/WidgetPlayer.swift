@@ -12,6 +12,8 @@ final class WidgetPlayer: NSObject {
         case ready, play, pause, buffering, ended
         /// The lock screen's next and previous buttons.
         case next, previous
+        /// The lock screen's position slider.
+        case seek(Double)
         case progress(position: Double, duration: Double)
         /// The songs inside a SoundCloud set, profile or likes, and which one plays now.
         case songs([Song], index: Int)
@@ -129,6 +131,7 @@ final class WidgetPlayer: NSObject {
             sendNowPlaying()
         case "next": onEvent?(self, .next, seq)
         case "previous": onEvent?(self, .previous, seq)
+        case "seek": onEvent?(self, .seek(body["time"] as? Double ?? 0), seq)
         default: receive(body, type: type)
         }
     }
@@ -162,28 +165,39 @@ final class WidgetPlayer: NSObject {
     }
 
     /// Runs in every frame; in the widget's own frame it keeps our title, artist and cover in
-    /// the Media Session (the widget would show just its service's name) and sends next and
-    /// previous to the app.
+    /// the Media Session (the widget would show just its service's name), and the lock
+    /// screen's buttons belong to the app: next, previous and the position slider. The
+    /// widget's own ±seconds buttons are refused, because iOS shows those instead of
+    /// next and previous.
     private static func lockScreenScript(host: String) -> String {
         """
         (() => {
           if (location.hostname !== \(json(host)) || !('mediaSession' in navigator)) return;
+          const session = navigator.mediaSession;
           let ours = null;
           const apply = () => {
-            if (ours && navigator.mediaSession.metadata !== ours) navigator.mediaSession.metadata = ours;
+            if (ours && session.metadata !== ours) session.metadata = ours;
           };
           window.tunesNowPlaying = (meta) => {
             try { ours = new MediaMetadata(meta); } catch (e) { ours = null; }
             apply();
           };
-          const send = (type) => webkit.messageHandlers.widget.postMessage({ type });
-          const handle = () => {
-            apply();
-            for (const [action, type] of [['nexttrack', 'next'], ['previoustrack', 'previous']]) {
-              try { navigator.mediaSession.setActionHandler(action, () => send(type)); } catch (e) {}
-            }
+          const send = (type, extra = {}) => webkit.messageHandlers.widget.postMessage({ type, ...extra });
+          const actions = {
+            nexttrack: () => send('next'),
+            previoustrack: () => send('previous'),
+            seekto: (details) => send('seek', { time: +details.seekTime || 0 }),
+            seekforward: null,
+            seekbackward: null,
           };
-          document.addEventListener('play', handle, true);
+          const set = MediaSession.prototype.setActionHandler;
+          MediaSession.prototype.setActionHandler = function (action, handler) {
+            return set.call(this, action, action in actions ? actions[action] : handler);
+          };
+          for (const [action, handler] of Object.entries(actions)) {
+            try { set.call(session, action, handler); } catch (e) {}
+          }
+          document.addEventListener('play', apply, true);
           document.addEventListener('playing', apply, true);
           setInterval(apply, 2000);
           send('frame');

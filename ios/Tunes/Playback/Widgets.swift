@@ -102,15 +102,18 @@ extension WidgetPlayer.Widget {
     }
     const art = (s) => (s.artwork_url || s.user?.avatar_url || '').replace('-large.', '-t300x300.');
     // The songs of a set, profile or likes, and which one plays now (songs further down
-    // arrive without details until the widget gets to them).
+    // arrive without details until the widget gets to them; the one playing has them all,
+    // and its length is what the position slider needs).
     function songs() {
       const seq = current;
-      widget.getSounds((list) => widget.getCurrentSoundIndex((index) => {
+      widget.getSounds((list) => widget.getCurrentSoundIndex((index) => widget.getCurrentSound((sound) => widget.getDuration((ms) => {
         if (seq !== current || !Array.isArray(list)) return;
-        if (list[index]?.duration) length = list[index].duration / 1000;
+        if (sound && index in list) list[index] = sound;
+        if (ms > 0) length = ms / 1000;
+        else if (list[index]?.duration) length = list[index].duration / 1000;
         post(seq, 'songs', { index, songs: list.map((s) => ({
-          title: s.title || '', artist: s.user?.username || '', duration: (s.duration || 0) / 1000, cover: art(s) })) });
-      }));
+          title: s?.title || '', artist: s?.user?.username || '', duration: (s?.duration || 0) / 1000, cover: s ? art(s) : '' })) });
+      }))));
     }
     function ready(seq) {
       if (seq !== current) return;
@@ -129,9 +132,13 @@ extension WidgetPlayer.Widget {
       widget.bind(E.PAUSE, () => post(current, 'pause'));
       widget.bind(E.PLAY_PROGRESS, (e) => post(current, 'progress', { position: (e?.currentPosition || 0) / 1000, duration: length }));
       // Sets and profiles play on inside the widget; only the last song ends the item.
+      // If the next song doesn't start by itself (in the background), it is started here.
       widget.bind(E.FINISH, () => widget.getSounds((list) => widget.getCurrentSoundIndex((i) => {
-        if (Array.isArray(list) && list.length > 1 && i < list.length - 1) return;
-        post(current, 'ended');
+        const seq = current;
+        if (!(Array.isArray(list) && list.length > 1 && i < list.length - 1)) return post(seq, 'ended');
+        setTimeout(() => widget.isPaused((paused) => widget.getCurrentSoundIndex((now) => {
+          if (seq === current && autoplay && paused && now === i) widget.skip(i + 1);
+        })), 2500);
       })));
       widget.bind(E.ERROR, () => post(current, 'error', { message: 'SoundCloud could not play this link' }));
     }

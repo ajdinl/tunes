@@ -16,7 +16,7 @@ struct MiniPlayer: View {
     var body: some View {
         if let track = player.track {
             HStack(spacing: 10) {
-                Artwork(address: track.cover, source: track.sourceKind, size: 32, radius: 6)
+                Artwork(address: player.cover, source: track.sourceKind, size: 32, radius: 6)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(player.streamTitle ?? track.title)
                         .font(.subheadline.weight(.semibold))

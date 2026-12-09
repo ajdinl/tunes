@@ -118,6 +118,18 @@ final class PlaybackUITests: XCTestCase {
         app.buttons["Queue"].tap()
         XCTAssert(app.staticTexts["In this list"].waitForExistence(timeout: 30), "The queue lists the likes")
         shot(app, "soundcloud-likes-queue")
+        // The song playing is the selected row in the queue's list (the tab bar has one too).
+        let playing = app.collectionViews.buttons.matching(NSPredicate(format: "selected == true")).firstMatch
+        XCTAssert(playing.waitForExistence(timeout: 10), "The queue marks the song playing")
+        let first = playing.label
+        app.buttons["Done"].tap()
+
+        XCTAssert(app.sliders.firstMatch.waitForExistence(timeout: 20), "The song playing can be seeked")
+        app.buttons["Next"].firstMatch.tap()
+        app.buttons["Queue"].tap()
+        let moved = NSPredicate { _, _ in playing.exists && playing.label != first }
+        wait(for: [XCTNSPredicateExpectation(predicate: moved, object: nil)], timeout: 20)
+        XCTAssertNotEqual(playing.label, first, "Next plays the next song in the likes; selected: \(app.buttons.matching(NSPredicate(format: "selected == true")).allElementsBoundByIndex.map(\.label))")
     }
 
     @MainActor

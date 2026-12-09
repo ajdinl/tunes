@@ -149,7 +149,7 @@ private struct MacPlayerBar: View {
     private func nowPlaying(_ track: Track) -> some View {
         HStack(spacing: 12) {
             Button { router.showsNowPlaying = true } label: {
-                Artwork(address: track.cover, source: track.sourceKind, size: 54, radius: 6)
+                Artwork(address: player.cover, source: track.sourceKind, size: 54, radius: 6)
             }
             .buttonStyle(.plain)
             .help("Open player")
@@ -292,7 +292,7 @@ struct MenuBarPlayer: View {
         VStack(alignment: .leading, spacing: 12) {
             if let track = player.track {
                 HStack(spacing: 12) {
-                    Artwork(address: track.cover, source: track.sourceKind, size: 56, radius: 8)
+                    Artwork(address: player.cover, source: track.sourceKind, size: 56, radius: 8)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(player.streamTitle ?? track.title)
                             .font(.headline)

@@ -26,7 +26,7 @@ struct NowPlayingView: View {
                         .transition(.opacity)
                 } else {
                     Spacer(minLength: 0)
-                    Artwork(address: track.cover, source: track.sourceKind, radius: 14)
+                    Artwork(address: player.cover, source: track.sourceKind, radius: 14)
                         .shadow(color: .black.opacity(0.5), radius: 24, y: 12)
                         .scaleEffect(player.isPlaying ? 1 : 0.9)
                         .animation(.spring(duration: 0.45), value: player.isPlaying)
@@ -41,7 +41,7 @@ struct NowPlayingView: View {
             }
             .padding(.horizontal, 24)
             .padding(.bottom, 12)
-            .background { Backdrop(address: track.cover) }
+            .background { Backdrop(address: player.cover) }
             .animation(.easeInOut(duration: 0.25), value: showsLyrics)
             .presentationDragIndicator(.visible)
             .frame(minWidth: Platform.isMac ? 420 : nil, minHeight: Platform.isMac ? 700 : nil)
